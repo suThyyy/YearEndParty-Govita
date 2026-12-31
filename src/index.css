@@ -1,0 +1,243 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Logo Govita Brand Colors */
+    --govita-teal: #6BC4B8;
+    --govita-sky: #8BC4E8;
+    --govita-lavender: #B8A0D8;
+    --govita-rose: #E8A0B8;
+    --govita-navy: #1A2332;
+    --govita-ivory: #FDF8F0;
+    --govita-cream: #FFFBF5;
+    --govita-gold: #D4AF37;
+    --govita-silver: #E2E8F0;
+    --govita-crimson: #B85450;
+    --govita-deep-teal: #4A9E92;
+  }
+
+  body {
+    font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #FFF3D4;
+    background-color: #5E0612;
+    overflow-x: hidden;
+  }
+}
+
+/* ===== TYPOGRAPHY CLASSES ===== */
+.font-serif-luxury {
+  font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+}
+
+.font-serif-editorial {
+  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-sans-modern {
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-display-tech {
+  font-family: 'Montserrat', 'Be Vietnam Pro', sans-serif;
+}
+
+.font-soft-wellness {
+  font-family: 'Quicksand', 'Plus Jakarta Sans', sans-serif;
+}
+
+
+/* ===== STAGE CARD (co theo chiều cao viewport để không bị cắt) ===== */
+.stage-card {
+  container-type: inline-size;
+  width: 100%;
+  max-width: max(300px, min(600px, calc((100vh - 225px) / 1.4)));
+}
+
+@supports (height: 100dvh) {
+  .stage-card {
+    max-width: max(300px, min(600px, calc((100dvh - 225px) / 1.4)));
+  }
+}
+
+/* ===== PAPER & TEXTURE EFFECTS ===== */
+.texture-paper {
+  background-image:
+    radial-gradient(ellipse at 20% 50%, rgba(107, 196, 184, 0.03) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(139, 196, 232, 0.03) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+}
+
+.texture-linen {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(26, 35, 50, 0.02) 0px,
+      rgba(26, 35, 50, 0.02) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+.texture-ivory {
+  background-color: #FDF8F0;
+  background-image:
+    radial-gradient(ellipse at 30% 40%, rgba(212, 175, 55, 0.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 70% 60%, rgba(107, 196, 184, 0.04) 0%, transparent 60%);
+}
+
+.texture-cream {
+  background-color: #FFFBF5;
+  background-image:
+    linear-gradient(180deg, rgba(212, 175, 55, 0.02) 0%, transparent 30%),
+    radial-gradient(ellipse at 50% 0%, rgba(184, 84, 80, 0.03) 0%, transparent 50%);
+}
+
+/* ===== 3D ENVELOPE PERSPECTIVE ===== */
+.perspective-1600 {
+  perspective: 1600px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes auroraShift {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1);
+  }
+  33% {
+    transform: translate(4%, -3%) scale(1.06);
+  }
+  66% {
+    transform: translate(-3%, 4%) scale(0.97);
+  }
+}
+
+.animate-aurora-slow {
+  animation: auroraShift 14s ease-in-out infinite;
+}
+
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 4s ease-in-out infinite;
+}
+
+@keyframes sealPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(107, 196, 184, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(107, 196, 184, 0);
+  }
+}
+
+.animate-seal-pulse {
+  animation: sealPulse 2.5s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.animate-shimmer {
+  background-size: 200% auto;
+  animation: shimmer 3s linear infinite;
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% {
+    transform: scale(0.72) rotate(0deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.15) rotate(16deg);
+    opacity: 1;
+  }
+}
+
+.sparkle-twinkle {
+  animation: sparkleTwinkle 3.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* ===== DECORATIVE ELEMENTS ===== */
+.border-gold-gradient {
+  border-image: linear-gradient(135deg, #D4AF37, #F0D983, #D4AF37) 1;
+}
+
+.border-teal-gradient {
+  border-image: linear-gradient(135deg, #6BC4B8, #8BC4E8, #6BC4B8) 1;
+}
+
+/* Gold foil text effect */
+.text-gold-foil {
+  background: linear-gradient(135deg, #D4AF37 0%, #F0D983 40%, #D4AF37 60%, #C49B2C 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Elegant divider with diamond */
+.divider-elegant {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.divider-elegant::before,
+.divider-elegant::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.4), transparent);
+}
+
+.divider-elegant .diamond {
+  width: 6px;
+  height: 6px;
+  background: #D4AF37;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+/* ===== CUSTOM SCROLLBAR ===== */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(107, 196, 184, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 196, 184, 0.55);
+}
