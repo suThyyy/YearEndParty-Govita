@@ -11,7 +11,7 @@ from skimage.measure import marching_cubes
 import fast_simplification as fs
 
 parser=argparse.ArgumentParser()
-parser.add_argument('--model',choices=['jade','ibex'],default='jade')
+parser.add_argument('--model',choices=['ibex'],default='ibex')
 model=parser.parse_args().model
 jade=model=='jade'
 

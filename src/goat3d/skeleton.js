@@ -28,6 +28,11 @@ export const BONES = [
   ['h4R', 24, -0.49, 0.105, -0.12],
 ];
 
+/** Khung xương riêng từng tạo hình: cùng tên và thứ bậc, chỉ khác vị trí khớp */
+export function skeletonOf(joints) {
+  return joints ? BONES.map(([name, parent], i) => [name, parent, ...joints[i]]) : BONES;
+}
+
 export const INDEX = Object.fromEntries(BONES.map(([name], i) => [name, i]));
 const TAU = Math.PI * 2;
 const RAD = Math.PI / 180;
@@ -74,7 +79,7 @@ const CROUCH = { f: [22, -46, 34, -10], h: [30, -50, 34, -14] };
  * t: giây, phase: vòng bước, run/air/crouch: 0..1, nod: gật đầu (độ, dương = ngẩng), turn: quay đầu (độ, dương = sang trái của dê)
  * Trả về góc từng xương [z, y, x] (độ) và độ nâng thân.
  */
-export function goatPose3d({ t, phase = 0, run = 0, air = 0, crouch = 0, nod = 0, turn = 0, energy = 1 }) {
+export function goatPose3d({ t, phase = 0, run = 0, air = 0, crouch = 0, nod = 0, turn = 0, energy = 1 }, { bend = 1, legs = 1 } = {}) {
   const rest = (1 - run) * (1 - air) * energy;
   const a = {};
   const c = t % 6.4;
@@ -87,7 +92,7 @@ export function goatPose3d({ t, phase = 0, run = 0, air = 0, crouch = 0, nod = 0
       z = mix(z, AIR[kind][i] * (side === 'L' ? 1 : 0.72), air);
       z += CROUCH[kind][i] * crouch;
       if (kind === 'f' && side === 'L') z += [22, 26, -78, -30][i] * paw;
-      a[`${kind}${i + 1}${side}`] = [z, 0, 0];
+      a[`${kind}${i + 1}${side}`] = [z * bend, 0, 0];
     }
   });
   const w = phase * TAU;
@@ -104,12 +109,12 @@ export function goatPose3d({ t, phase = 0, run = 0, air = 0, crouch = 0, nod = 0
   const flick = bump(0.9, 0.7) * Math.sin(c * 30) * rest;
   a.earL = [-24 * run, -26 * run + 20 * flick, 10 * flick];
   a.earR = [-24 * run, 26 * run - 12 * flick, 8 * flick];
-  return { a, lift: (0.055 * Math.sin(w * 1 - 0.9) + 0.05) * run * (1 - air) - 0.12 * crouch + 0.006 * breath };
+  return { a, lift: (0.055 * Math.sin(w * 1 - 0.9) + 0.05) * run * (1 - air) - 0.12 * crouch * legs + 0.006 * breath };
 }
 
 /** Ma trận 3x4 (theo hàng) cho mọi xương, đã trừ tư thế gốc */
-export function boneMatrices(pose, out = new Float32Array(BONES.length * 12)) {
-  BONES.forEach(([name, parent, hx, hy, hz], i) => {
+export function boneMatrices(pose, out = new Float32Array(BONES.length * 12), bones = BONES) {
+  bones.forEach(([name, parent, hx, hy, hz], i) => {
     const [z, y, x] = pose.a[name] || [0, 0, 0];
     const cz = Math.cos(z * RAD), sz = Math.sin(z * RAD), cy = Math.cos(y * RAD), sy = Math.sin(y * RAD), cx = Math.cos(x * RAD), sx = Math.sin(x * RAD);
     // R = Rz * Ry * Rx
@@ -132,10 +137,21 @@ export function boneMatrices(pose, out = new Float32Array(BONES.length * 12)) {
   return out;
 }
 
+/** Chớp mắt: 0 mở, 1 nhắm. Nhịp không đều, thỉnh thoảng chớp đôi */
+export function blinkAt(t) {
+  const n = Math.floor(t / 3.1);
+  const r = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
+  const one = (at) => {
+    const u = (t - n * 3.1 - at) / 0.24;
+    return u <= 0 || u >= 1 ? 0 : u < 0.36 ? u / 0.36 : u < 0.5 ? 1 : (1 - u) / 0.5;
+  };
+  const at = 0.5 + r * 1.7;
+  return Math.max(one(at), n % 3 === 1 ? one(at + 0.32) : 0);
+}
+
 /** Điểm gắn với một xương (toạ độ tư thế gốc) -> toạ độ dê sau khi cử động */
 export function bonePoint(mats, name, [x, y, z]) {
   const o = INDEX[name] * 12;
   return [0, 1, 2].map((k) => mats[o + k * 4] * x + mats[o + k * 4 + 1] * y + mats[o + k * 4 + 2] * z + mats[o + k * 4 + 3]);
 }
-export const MOUTH3D = ['head', [1.075, 1.302, 0]];
 export { clamp, mix };

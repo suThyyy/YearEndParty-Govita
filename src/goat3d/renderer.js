@@ -1,5 +1,6 @@
 import ibex from './ibex';
 import jade from './jade';
+import chibis from './chibiModels';
 import { BONES } from './skeleton';
 
 const STRIDE = 20;
@@ -12,7 +13,7 @@ uniform vec4 bone[${BONES.length * 3}];
 uniform mat3 rot; uniform vec3 at; uniform float size;
 uniform vec2 res; uniform vec4 cam; // cx, y chân trời, U px mỗi đơn vị, D khoảng cách mắt
 uniform float eye;
-varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec2 vT;
+varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec2 vT; varying vec3 vR;
 vec3 pt(float i, vec4 q){ int k = int(i + .5) * 3; return vec3(dot(bone[k], q), dot(bone[k + 1], q), dot(bone[k + 2], q)); }
 void main(){
   vec3 q = p * ${POS_SCALE.toFixed(1)};
@@ -20,7 +21,7 @@ void main(){
   vec3 s = pt(b.x, h) * w.x + pt(b.y, h) * w.y + pt(b.z, h) * w.z + pt(b.w, h) * w.w;
   vec3 m = pt(b.x, g) * w.x + pt(b.y, g) * w.y + pt(b.z, g) * w.z + pt(b.w, g) * w.w;
   vec3 W = rot * s * size + at;
-  vN = rot * m; vP = q; vT = ta;
+  vN = rot * m; vP = q; vT = ta; vR = n;
   vV = vec3(0., eye, cam.w) - W;
   float k = max(.02, (cam.w - W.z) / cam.w);
   float sx = cam.x * k + W.x * cam.z;
@@ -144,13 +145,13 @@ export function rotation(yaw, pitch = 0, roll = 0) {
 }
 
 /** Trả về null nếu máy không vẽ được WebGL */
-export function createGoatRenderer(canvas, data, model) {
+export function createGoatRenderer(canvas, data, model, art) {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
   if (!gl) return null;
   const [, vCount, iCount] = new Uint32Array(data, 0, 3);
   let goat, smoke, show;
   try {
-    goat = program(gl, VERT, model === 'jade' ? jade : model === 'ibex' ? ibex : FRAG);
+    goat = program(gl, VERT, { jade, ibex, ...chibis }[model] || FRAG);
     smoke = program(gl, QUAD, SMOKE);
     show = program(gl, QUAD, SHOW);
   } catch (e) {
@@ -166,6 +167,15 @@ export function createGoatRenderer(canvas, data, model) {
   const vb = buffer(gl.ARRAY_BUFFER, new Uint8Array(data, 12, vCount * STRIDE));
   const ib = buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(data, 12 + vCount * STRIDE, iCount * 2));
   const qb = buffer(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]));
+
+  let artTex;
+  if (art) {
+    artTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, artTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, art);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach((k) => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR));
+  }
 
   let W = 0, H = 0, fw = 0, fh = 0, flip = 0;
   const makeTarget = (depth) => {
@@ -231,6 +241,8 @@ export function createGoatRenderer(canvas, data, model) {
     gl.uniform1f(u.alpha, extra.alpha ?? g.alpha ?? 1);
     gl.uniform1f(u.form, g.form ?? 1);
     gl.uniform1f(u.flash, g.flash ?? 0);
+    gl.uniform1f(u.blink, g.blink ?? 0);
+    if (artTex) gl.bindTexture(gl.TEXTURE_2D, artTex);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.clearDepth(1);

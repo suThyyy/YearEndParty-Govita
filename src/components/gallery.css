@@ -9,7 +9,7 @@
   position: relative;
   z-index: 60;
   display: grid;
-  grid-template-columns: minmax(0,1.64fr) minmax(0,1fr) auto;
+  grid-template-columns: minmax(0,1.3fr) minmax(0,1.1fr) auto;
   align-items: end;
   gap: clamp(16px,2vw,38px);
   background: white;
@@ -28,7 +28,7 @@
 .picker h2 b, .picker .number, .picker .short { display: none; }
 .choices { display: grid; gap: 7px; }
 .motions { grid-template-columns: repeat(5,minmax(0,1fr)); }
-.goats { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.goats { grid-template-columns: repeat(5,minmax(0,1fr)); }
 .picker button {
   display: flex;
   align-items: center;
@@ -50,8 +50,8 @@
   color: #fff;
   border-color: #125bb4;
 }
-.picker .goats button { overflow: hidden; padding: 0 4px; }
-.goats img { width: clamp(32px,3.3vw,48px); align-self: end; }
+.picker .goats button { flex-direction: column; justify-content: flex-end; gap: 1px; height: 60px; overflow: hidden; padding: 0 2px 5px; font-size: 12px; line-height: 1.2; white-space: nowrap; }
+.goats img { width: 38px; height: 38px; }
 .picker .goats button[aria-pressed=true] {
   border-color: #1173c9;
   background: #e6f4ff;
@@ -70,7 +70,6 @@
   .picker { gap: 16px; padding-inline: 18px; }
   .picker .full { display: none; }
   .picker .short { display: inline; }
-  .picker .goats button { gap: 2px; }
 }
 @media (max-width: 900px) {
   .picker { grid-template-columns: 1fr; gap: 10px; padding: 12px 14px max(10px,env(safe-area-inset-bottom)); }
@@ -80,7 +79,8 @@
   .picker-tools button { flex: 1; height: 38px; font-size: 12px; }
   .picker-tools .copy { flex: 1.5; }
   .picker-tools .device { display: none; }
-  .goats img { width: 36px; }
+  .picker .goats button { height: 54px; }
+  .goats img { width: 34px; height: 34px; }
 }
 @media (max-width: 550px) {
   .picker .short { display: none; }
@@ -91,7 +91,6 @@
   .picker .goats button { font-size: 11px; }
 }
 @media (max-width: 370px) {
-  .goats img { width: 27px; }
   .picker { padding-inline: 8px; }
   .picker .goats button { font-size: 10px; }
 }
@@ -99,7 +98,8 @@
   .picker { gap: 6px; padding-block: 7px; }
   .picker h2 { margin-bottom: 4px; }
   .picker button { height: 35px; }
-  .goats img { width: 28px; }
+  .picker .goats button { height: 48px; padding-bottom: 3px; }
+  .goats img { width: 29px; height: 29px; }
 }
 @media (max-height: 510px) and (orientation: landscape) {
   .gallery { flex-direction: row; }
@@ -107,7 +107,7 @@
   .picker h2 b,.picker .short { display: none; }
   .picker .number { display: inline; }
   .goats { grid-template-columns: 1fr; }
-  .picker .goats button { justify-content: flex-start; padding-left: 20px; }
+  .picker .goats button { flex-direction: row; justify-content: flex-start; gap: 8px; height: 38px; padding: 0 0 0 16px; }
   .picker-tools { flex-wrap: wrap; }
   .picker-tools button { flex-basis: 100%; }
 }

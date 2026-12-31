@@ -1,25 +1,30 @@
 import { useEffect, useRef } from 'react';
-import { boneMatrices, bonePoint, goatPose3d, MOUTH3D } from './skeleton';
+import { blinkAt, boneMatrices, bonePoint, goatPose3d, skeletonOf } from './skeleton';
+import { MODELS } from './models';
 import { createGoatRenderer, project, rotation } from './renderer';
 
 const cache = new Map();
-const meshes = { original: 'goat3d.bin', jade: 'jade.bin', ibex: 'ibex.bin' };
-const mouths = { original: MOUTH3D, jade: ['head', [1.115, 1.226, 0]], ibex: ['head', [1.125, 1.296, 0]] };
+const once = (key, load) => {
+  if (!cache.has(key)) cache.set(key, load().catch((error) => (cache.delete(key), Promise.reject(error))));
+  return cache.get(key);
+};
 
+/** Tải lưới (và tranh phủ nếu có) của một tạo hình */
 export function loadGoat(model = 'original') {
-  if (!cache.has(model)) {
-    const mesh = fetch(import.meta.env.BASE_URL + meshes[model])
-      .then((response) => {
-        if (!response.ok) throw new Error('Mesh ' + response.status);
-        return response.arrayBuffer();
-      })
-      .catch((error) => {
-        cache.delete(model);
-        throw error;
-      });
-    cache.set(model, mesh);
-  }
-  return cache.get(model);
+  const { mesh, art } = MODELS[model];
+  return Promise.all([
+    once(mesh, async () => {
+      const response = await fetch(import.meta.env.BASE_URL + mesh);
+      if (!response.ok) throw new Error('Mesh ' + response.status);
+      return response.arrayBuffer();
+    }),
+    art && once(art, async () => {
+      const image = new Image();
+      image.src = import.meta.env.BASE_URL + art;
+      await image.decode();
+      return image;
+    }),
+  ]);
 }
 
 /**
@@ -37,9 +42,11 @@ export default function LivingGoat({ model = 'original', getActing, onFrame, onF
     let off = false;
     let renderer;
     loadGoat(model)
-      .then((data) => {
+      .then(([data, art]) => {
         if (off) return;
-        renderer = createGoatRenderer(canvas, data, model);
+        renderer = createGoatRenderer(canvas, data, model, art);
+        const { joints, mouth: lips, limb } = MODELS[model];
+        const skeleton = skeletonOf(joints);
         if (!renderer) throw new Error('WebGL');
         let bones;
         let last = performance.now();
@@ -64,13 +71,13 @@ export default function LivingGoat({ model = 'original', getActing, onFrame, onF
             sp.v += (190 * ((g.nod || 0) - sp.nod) - 17 * sp.v) * (dt / n);
             sp.nod += sp.v * (dt / n);
           }
-          const pose = goatPose3d({ ...g.pose, nod: g.still ? g.nod || 0 : sp.nod });
-          bones = boneMatrices(pose, bones);
+          const pose = goatPose3d({ ...g.pose, nod: g.still ? g.nod || 0 : sp.nod }, limb);
+          bones = boneMatrices(pose, bones, skeleton);
           const w = canvas.clientWidth;
           const h = canvas.clientHeight;
-          const scene = { ...g, bones, rot: rotation(g.yaw, g.pitch, g.roll || 0), at: g.pos, w: Math.round(w * quality), h: Math.round(h * quality), cssW: w };
+          const scene = { ...g, bones, blink: g.still ? 0 : blinkAt(g.time), rot: rotation(g.yaw, g.pitch, g.roll || 0), at: g.pos, w: Math.round(w * quality), h: Math.round(h * quality), cssW: w };
           if (w && h) renderer.draw(scene);
-          const mouth = project(bonePoint(bones, ...mouths[model]), scene);
+          const mouth = project(bonePoint(bones, 'head', lips), scene);
           cb.current.onFrame({ dt, mouth, nod: sp.nod, unit: g.cam.unit * mouth.k });
         };
         raf = requestAnimationFrame(frame);

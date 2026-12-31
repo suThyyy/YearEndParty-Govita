@@ -3,6 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import { eventConfig } from '../data/eventConfig';
 import { createDirector, reaction, smooth } from '../goat3d/directors';
 import LivingGoat from '../goat3d/LivingGoat';
+import { MODELS } from '../goat3d/models';
 import { createFx } from '../ram/fx';
 import LivingRam from '../ram/LivingRam';
 import { RAM_H, RAM_W } from '../ram/ramRig';
@@ -63,12 +64,12 @@ function layout3d(W, H, introEnd, intro) {
 }
 
 /**
- * Mẫu 5 + Ngọc lam dùng đúng ảnh bán thân. Hai tạo hình khác đứng sẵn trên sân khấu.
+ * Mọi tạo hình đều là dê 3D đủ thân. Máy không vẽ được WebGL thì về ảnh bán thân.
  */
 export default function InviteExperience({ isOpen, onOpen, onClose, recipient, intro = eventConfig.intro, model = eventConfig.goatModel ?? 'jade' }) {
   const still = useReducedMotion();
   const [no3d, setNo3d] = useState(false);
-  const is3d = !(intro === 'hien-tai' && model === 'jade') && !no3d;
+  const is3d = !no3d;
   const withCord = is3d && model === 'ibex';
   const GRIP = withCord ? CORD_GRIP : PHOTO_GRIP;
   const el = useRef({}).current;
@@ -333,6 +334,9 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
     m.lookX += (m.toX - m.lookX) * f;
     m.lookY += (m.toY - m.lookY) * f;
     const calm = smooth(end - 0.3, end + 0.5, age) * (t < 0 ? 1 : 0);
+    // Dê chibi đứng quay mặt về người xem nhiều hơn
+    const face = MODELS[model].face || 0;
+    yaw += (t < 0 ? 1 : 1 - re.turn) * (m.director.right ? -1 : 1) * face * (wide ? 1 : 0.3) * (end ? smooth(end - 1.1, end + 0.2, age) : 1);
     yaw += m.lookX * 0.1 * calm;
 
     // Pixel của một điểm trên mặt đất
@@ -398,7 +402,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
   /** Lá thư treo ở miệng dê 3D */
   const onFrame3d = ({ dt, mouth, nod, unit }) => {
     if (!box?.cam) return;
-    const scale = unit / 560;
+    const scale = (unit / 560) * (MODELS[model].letter || 1);
     onFrame({ dt, mouth, nod: nod * 0.004, scale: scale || 0.01, flip: m.director.right });
     const age = still ? 99 : (performance.now() - m.start) / 1000;
     const ready = age > m.director.T * 0.8;

@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Monitor, RotateCcw, Smartphone } from 'lucide-react';
 import { INTROS } from '../goat3d/directors';
+import { MODELS } from '../goat3d/models';
 import { eventConfig } from '../data/eventConfig';
 import AmbientMusicButton from './AmbientMusicButton';
 import InviteExperience from './InviteExperience';
 import './gallery.css';
 
-const models = [
-  { id: 'jade', name: 'Ngọc lam', file: 'jade-head.png' },
-  { id: 'original', name: 'Bản gốc', file: 'goat3d-head.png' },
-  { id: 'ibex', name: 'Dê núi', file: 'ibex-head.png' },
-];
+const models = Object.entries(MODELS).map(([id, { name, head }]) => ({ id, name, file: head }));
 const short = ['Hộ mệnh', 'Từ trên trời', 'Nước đại', 'Tụ sáng', 'Hiện sẵn'];
 
 function readSelection() {
