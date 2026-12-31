@@ -32,6 +32,7 @@ void main(){
     vec3 col = mix(ice, mid, smoothstep(0., .45, depth));
     col = mix(col, deep, smoothstep(.35, 1., depth) * (.5 + .4 * (1. - sheen)));
     col = mix(col, ice, sheen * .30 * (1. - depth));
+    col = mix(col, vec3(.88, .965, .995), smoothstep(.14, .62, d) * .92);   // càng xa mép lụa càng sáng, giữ tông xanh trắng
     float alpha = body * mix(.50, .90, depth) * (front > .5 ? 1. : .72);
     float rim = exp(-pow(d / (px * 1.6), 2.));
     float glow = exp(-max(d, 0.) * 26.) * body;

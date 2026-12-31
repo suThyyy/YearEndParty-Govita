@@ -248,7 +248,7 @@
 }
 .intro h1 {
   margin-top: clamp(10px, 2cqh, 20px);
-  font: 800 min(12cqw, 7.6cqh) / 1.1 'Montserrat', sans-serif;
+  font: 800 min(12cqw, 6.6cqh) / 1.1 'Montserrat', sans-serif;
   letter-spacing: -0.035em;
 }
 .intro h1 span {
@@ -283,6 +283,18 @@
 .is-open .intro,
 .is-open .hint {
   opacity: 0;
+}
+
+/* Điện thoại thấp: tiêu đề một dòng, nhường chỗ cho linh dương và lá thư */
+@container (max-height: 620px) and (max-aspect-ratio: 13 / 10) {
+  .intro {
+    top: 18px;
+  }
+  .intro h1 {
+    margin-top: 8px;
+    font-size: 8cqw;
+    white-space: nowrap;
+  }
 }
 
 @container (min-aspect-ratio: 13 / 10) {
