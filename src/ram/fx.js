@@ -24,6 +24,15 @@ export function createFx(canvas) {
       add(n, () => ({
         kind: 'spark', x: x + rnd(-26, 26) * u, y: y + rnd(-26, 26) * u, vx: rnd(-30, 60) * u, vy: rnd(-30, 50) * u, grav: 40 * u, r: rnd(4, 13) * u, life: rnd(0.4, 1), color: pick(BLUES),
       })),
+    /** Hạt sáng bay xoáy về một điểm. side: -1 từ trái, 1 từ phải, 0 từ dưới xoáy lên */
+    converge: (x, y, u, side, n = 3) =>
+      add(n, () => {
+        const life = rnd(0.7, 1.15);
+        const a = side ? rnd(-0.7, 0.7) : rnd(0, TAU);
+        const sx = side ? x + side * rnd(420, 760) * u : x + Math.cos(a) * rnd(160, 330) * u;
+        const sy = side ? y + Math.sin(a) * 420 * u : y + rnd(180, 420) * u;
+        return { kind: 'pull', x: sx, y: sy, sx, sy, tx: x + rnd(-150, 150) * u, ty: y + rnd(-130, 130) * u, bend: rnd(60, 200) * u * (side || (Math.random() < 0.5 ? -1 : 1)), vx: 0, vy: 0, grav: 0, r: rnd(3, 10) * u, life, color: pick(BLUES) };
+      }),
     ring: (x, y, r, life = 0.7) => add(1, () => ({ kind: 'ring', x, y, vx: 0, vy: 0, grav: 0, r, life })),
     burst: (x, y, u) => {
       add(64, () => {
@@ -56,7 +65,13 @@ export function createFx(canvas) {
         p.vy = p.vy * slow + p.grav * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        g.globalAlpha = Math.min(1, (1 - k) * 2.2);
+        if (p.kind === 'pull') {
+          const e = k * k * (3 - 2 * k);
+          const b = Math.sin(k * Math.PI) * p.bend;
+          p.x = p.sx + (p.tx - p.sx) * e;
+          p.y = p.sy + (p.ty - p.sy) * e + b;
+        }
+        g.globalAlpha = Math.min(1, (1 - k) * 2.2, p.kind === 'pull' ? k * 6 : 1);
         if (p.kind === 'drop') {
           const s = p.r * (1 - k * 0.5);
           const stretch = Math.min(1.9, 1 + Math.hypot(p.vx, p.vy) / 900);
@@ -73,7 +88,7 @@ export function createFx(canvas) {
           g.arc(s * 0.25, -s * 0.3, s * 0.32, 0, TAU);
           g.fill();
           g.restore();
-        } else if (p.kind === 'spark') {
+        } else if (p.kind === 'spark' || p.kind === 'pull') {
           const s = p.r * Math.sin(Math.min(1, k * 1.3 + 0.2) * Math.PI);
           g.fillStyle = p.color;
           g.beginPath();

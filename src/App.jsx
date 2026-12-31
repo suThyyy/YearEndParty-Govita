@@ -4,6 +4,7 @@ import { eventConfig } from './data/eventConfig';
 import { parseInviteFromLocation } from './utils/inviteLink';
 import AdminPage from './components/AdminPage';
 import AmbientMusicButton from './components/AmbientMusicButton';
+import Gallery from './components/Gallery';
 import InviteExperience from './components/InviteExperience';
 
 function getBasePath() {
@@ -54,6 +55,15 @@ export default function App() {
           setPathname(getBasePath());
         }}
       />
+    );
+  }
+
+  // Trang chọn mẫu hiệu ứng: bật/tắt bằng chooseIntro trong eventConfig
+  if (eventConfig.chooseIntro) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <Gallery recipient={initial.recipient} />
+      </MotionConfig>
     );
   }
 

@@ -68,6 +68,140 @@
   mask-composite: add, intersect;
 }
 
+/* ===== DÊ 3D ===== */
+.goat-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.goat-shadow {
+  position: absolute;
+  left: -95px;
+  top: -13px;
+  width: 190px;
+  height: 26px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(13, 52, 120, 0.55), transparent);
+  pointer-events: none;
+}
+/* Màn đêm; bình minh nở tròn từ chỗ dê đứng */
+.night {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background:
+    radial-gradient(70% 45% at 50% 62%, rgba(47, 130, 220, 0.55), transparent),
+    linear-gradient(180deg, #04122d 0%, #0a2a5c 55%, #0f3f86 100%);
+  mask-image: radial-gradient(circle at var(--x) var(--y), transparent var(--r, 0), #000 calc(var(--r, 0px) + 220px));
+  pointer-events: none;
+}
+.is-night .intro,
+.is-night .hint,
+.is-coming .hint {
+  opacity: 0;
+}
+.is-night .intro h1 span {
+  animation: none;
+}
+
+/* ===== TRANG CHỌN MẪU ===== */
+.gallery {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  background: #dbeefa;
+}
+.gallery-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.gallery.is-phone .picker {
+  margin-top: auto;
+}
+.gallery.is-phone .gallery-view {
+  flex: none;
+  width: 390px;
+  height: min(844px, calc(100dvh - 104px));
+  margin: 14px auto;
+  border-radius: 38px;
+  box-shadow: 0 0 0 9px #0f3a6e, 0 24px 60px -12px rgba(15, 58, 110, 0.5);
+}
+.picker {
+  position: relative;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 20px max(10px, env(safe-area-inset-bottom));
+  background: #fff;
+  box-shadow: 0 -8px 30px -12px rgba(15, 74, 144, 0.3);
+}
+.picker-list {
+  display: flex;
+  gap: 6px;
+}
+.picker button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--color-gv-ice);
+  color: var(--color-gv-ink);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.picker button[aria-pressed='true'] {
+  background: var(--color-gv-royal);
+  color: #fff;
+}
+.picker-note {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-gv-slate);
+}
+.picker-note b {
+  display: none;
+  color: var(--color-gv-ink);
+}
+.picker-tools {
+  display: flex;
+  gap: 6px;
+}
+@media (max-width: 1080px) {
+  .picker {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 12px;
+  }
+  .picker-list {
+    grid-column: 1 / -1;
+  }
+  .picker-list button {
+    flex: 1;
+    padding: 0;
+  }
+  .picker-list button span {
+    display: none;
+  }
+  .picker-note b {
+    display: block;
+  }
+  .picker-device {
+    display: none;
+  }
+}
+@media (max-width: 1080px) and (min-width: 700px) {
+  .picker-list button span {
+    display: inline;
+  }
+}
+
 /* ===== PHONG BÌ ===== */
 .letter-btn {
   position: absolute;

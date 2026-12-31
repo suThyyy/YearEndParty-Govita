@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { eventConfig } from '../data/eventConfig';
+import { createDirector, reaction, smooth } from '../goat3d/directors';
+import LivingGoat from '../goat3d/LivingGoat';
 import { createFx } from '../ram/fx';
 import LivingRam from '../ram/LivingRam';
 import { RAM_H, RAM_W } from '../ram/ramRig';
@@ -25,6 +27,7 @@ const easeOut = (k, p = 3) => 1 - (1 - k) ** p;
 const easeIn = (k, p = 3) => k ** p;
 const easeInOut = (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 const bump = (t, at, dur) => (t > at && t < at + dur ? Math.sin(((t - at) / dur) * Math.PI) : 0);
+const rndSpread = (k, unit) => (Math.random() - 0.3) * unit * k;
 /** Tới đích, quá đà một chút rồi lùi lại */
 const settle = (k) => 1 + 2.1 * (k - 1) ** 3 + 1.1 * (k - 1) ** 2;
 
@@ -43,8 +46,28 @@ function layout(W, H, introEnd) {
   return { W, H, s, top, lowest, envW, envH: envW * 0.625 };
 }
 
-export default function InviteExperience({ isOpen, onOpen, onClose, recipient }) {
+/** Bố cục cho dê đủ thân: unit là số px của một đơn vị dê (dê cao khoảng 1,9 đơn vị) */
+function layout3d(W, H, introEnd, intro) {
+  const wide = W >= H * 1.3;
+  const free = H * 0.86 - introEnd;
+  const unit = wide ? Math.min(H * 0.375, W * 0.235) : Math.max(90, Math.min(W * 0.455, free / 2.05));
+  // Màn hình dọc: đứng quanh giữa để lá thư vừa tầm ngón tay, còn dư chỗ thì chia đều trên dưới
+  const ground = wide ? H * 0.855 : Math.min(H * 0.86, introEnd + 2.02 * unit + Math.max(0, free - 2.05 * unit) * 0.42);
+  const s = unit / 420;
+  const top = ground - 872 * s;
+  // Chừa chỗ cho lá thư ở phía mặt dê
+  const cam = { cx: wide ? W * (createDirector(intro, true).right ? 0.61 : 0.665) : W / 2 + unit * 0.2, ground, horizon: ground - unit * 1.05, unit, dist: 6.5 };
+  const envW = Math.min(W * 0.84, Math.max(300, H * 0.58), 560);
+  return { W, H, s, top, lowest: Math.max(top, H - 1000 * s - 30), envW, envH: envW * 0.625, cam, wide };
+}
+
+/**
+ * intro: kiểu xuất hiện (xem goat3d/directors.js). 'hien-tai' là ảnh linh dương bán thân, các kiểu còn lại là dê 3D đủ thân.
+ */
+export default function InviteExperience({ isOpen, onOpen, onClose, recipient, intro = eventConfig.intro }) {
   const still = useReducedMotion();
+  const [no3d, setNo3d] = useState(false);
+  const is3d = intro !== 'hien-tai' && !no3d;
   const el = useRef({}).current;
   const ref = (name) => (node) => {
     el[name] = node;
@@ -54,7 +77,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
   const m = useRef({ start: null, click: null, angle: 0, vel: 0, lookX: 0, lookY: 0, toX: 0, toY: 0, hover: 0, silkT: 0, hit: { x: 0, at: -9, amp: 0 }, mouth: null, fired: {} }).current;
 
   useEffect(() => {
-    const measure = () => el.root && setBox(layout(el.root.clientWidth, el.root.clientHeight, el.intro.offsetTop + el.intro.offsetHeight));
+    const measure = () => el.root && setBox((is3d ? layout3d : layout)(el.root.clientWidth, el.root.clientHeight, el.intro.offsetTop + el.intro.offsetHeight, intro));
     const ro = new ResizeObserver(measure);
     ro.observe(el.root);
     ro.observe(el.intro);
@@ -70,7 +93,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
       window.removeEventListener('pointermove', onMove);
       m.silks.forEach((k) => k?.dispose());
     };
-  }, [m, el]);
+  }, [m, el, is3d, intro]);
 
   useEffect(() => {
     setDone(false);
@@ -80,13 +103,15 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     } else if (m.click !== null) {
       // Đóng thiệp: linh dương hiện lại ở giữa
       m.click = null;
-      m.start = performance.now();
+      // Dê 3D: đứng lại ở giữa, không diễn lại màn xuất hiện
+      m.start = performance.now() - (is3d ? 9000 : 0);
+      m.back = performance.now();
       m.angle = 0;
       m.vel = 0;
       m.grip = null;
       m.fx.clear();
     }
-  }, [isOpen, m, still]);
+  }, [isOpen, m, still, is3d]);
 
   const skip = () => {
     if (!done && m.click !== null) m.click = Math.min(m.click, performance.now() - T.end * 1000);
@@ -180,9 +205,27 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     if (t > T.end + 0.3) once('done', () => setDone(true));
   };
 
+  /** Lụa, vầng sáng, hạt và màn mở thư — dùng chung cho cả hai loại dê */
+  const drawScene = (dt, { t, now, glow, speed, offer = 0 }) => {
+    const { W, H, s, top, lowest } = box;
+    m.silkT += dt * (1 + speed * 5.5);
+    const hitAge = (now - m.hit.at) / 1000;
+    // Mở thiệp thì lụa hạ xuống đáy, để chữ và nút dưới thiệp nằm trên nền sáng
+    const silkTop = mix(top, lowest, easeInOut(part(t, [1.3, 2.7])));
+    const midX = box.cam ? box.cam.cx : W / 2;
+    const silkCx = midX + 60 * s;
+    const silk = { w: W, h: H, time: m.silkT, cx: silkCx, unit: 1000 * s, surge: speed, hit: { x: (m.hit.x - silkCx) / (1000 * s), age: hitAge, amp: hitAge < 4 ? m.hit.amp : 0 } };
+    m.silks[0]?.draw({ ...silk, base: silkTop + 800 * s });
+    m.silks[1]?.draw({ ...silk, base: silkTop + 868 * s });
+    el.halo.style.transform = `translate(${midX + m.lookX * -10}px, ${top + 430 * s - offer * 8}px) scale(${s * (0.6 + 0.4 * glow)})`;
+    el.halo.style.opacity = glow;
+    m.fx.draw(dt, W, H);
+    if (t >= 0) playLetter(t);
+  };
+
   const getActing = (time) => {
     if (!box) return {};
-    const { W, H, s, top, lowest } = box;
+    const { W, H, s, top } = box;
     const now = performance.now();
     m.start ??= now;
     const dt = Math.min(0.06, (now - (m.now ?? now)) / 1000);
@@ -233,22 +276,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     el.stage.style.visibility = hidden ? 'hidden' : 'visible';
     el.stage.style.opacity = appear;
 
-    /* --- Lụa, vầng sáng, hạt --- */
-    const leapK = t >= 0 ? bump(t, T.leap[0], 1.4) : 0;
-    const speed = leapK * 0.8;
-    m.silkT += dt * (1 + speed * 5.5);
-    const hitAge = (now - m.hit.at) / 1000;
-    // Mở thiệp thì lụa hạ xuống đáy, để chữ và nút dưới thiệp nằm trên nền sáng
-    const silkTop = mix(top, lowest, easeInOut(part(t, [1.3, 2.7])));
-    const silkCx = W / 2 + 60 * s;
-    const silk = { w: W, h: H, time: m.silkT, cx: silkCx, unit: 1000 * s, surge: speed, hit: { x: (m.hit.x - silkCx) / (1000 * s), age: hitAge, amp: hitAge < 4 ? m.hit.amp : 0 } };
-    m.silks[0]?.draw({ ...silk, base: silkTop + 800 * s });
-    m.silks[1]?.draw({ ...silk, base: silkTop + 868 * s });
-    const glow = easeOut(clamp(age / 1.6));
-    el.halo.style.transform = `translate(${W / 2 + m.lookX * -10}px, ${top + 430 * s - offer * 8}px) scale(${s * (0.6 + 0.4 * glow)})`;
-    el.halo.style.opacity = glow;
-    m.fx.draw(dt, W, H);
-    if (t >= 0) playLetter(t);
+    drawScene(dt, { t, now, glow: easeOut(clamp(age / 1.6)), speed: t >= 0 ? bump(t, T.leap[0], 1.4) * 0.8 : 0, offer });
 
     const f = Math.min(1, dt * 4);
     m.lookX += (m.toX - m.lookX) * f;
@@ -266,7 +294,116 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     };
   };
 
-  const onFrame = ({ dt, mouth, nod, scale }) => {
+  /** Dê 3D: đạo diễn cho vị trí, tư thế; trả về cho LivingGoat vẽ */
+  const direct3d = (dt) => {
+    if (!box?.cam) return null;
+    const { W, H, s, cam, wide } = box;
+    const now = performance.now();
+    if (m.start === null || m.wide !== wide) {
+      if (m.start === null) m.start = now;
+      m.wide = wide;
+      m.director = createDirector(intro, wide);
+      m.fired = {};
+    }
+    const { T: end, land, lands = [] } = m.director;
+    const age = still ? 99 : (now - m.start) / 1000;
+    const t = m.click === null ? -1 : (now - m.click) / 1000;
+    const g = m.director.at(t >= 0 ? Math.max(age, end + 1.5) : age);
+    const re = reaction(t, wide, m.director.right);
+    const time = now / 1000;
+
+    // Đứng nghỉ: lâu lâu rướn đầu chìa thư ra mời
+    const idle = age - end - 0.6;
+    const offer = t < 0 && idle > 0 && !still ? bump(idle % 5.6, 1.2, 1.8) ** 1.5 : 0;
+    const pos = [...g.pos];
+    let { yaw, run, phase, air, crouch, trail } = g;
+    if (t >= 0) {
+      re.pos.forEach((v, i) => (pos[i] += v));
+      yaw = mix(yaw, re.yaw, re.turn);
+      run = Math.max(run, re.run);
+      phase = re.phase;
+      air = Math.max(air, re.air);
+      crouch = Math.max(crouch, re.crouch);
+      trail = Math.max(trail, re.run * 0.9);
+    }
+    const f = Math.min(1, dt * 4);
+    m.lookX += (m.toX - m.lookX) * f;
+    m.lookY += (m.toY - m.lookY) * f;
+    const calm = smooth(end - 0.3, end + 0.5, age) * (t < 0 ? 1 : 0);
+    yaw += m.lookX * 0.1 * calm;
+
+    // Pixel của một điểm trên mặt đất
+    const eye = (cam.ground - cam.horizon) / cam.unit;
+    const k = cam.dist / Math.max(0.05, cam.dist - pos[2]);
+    const px = cam.cx + pos[0] * cam.unit * k;
+    const floor = cam.horizon + eye * cam.unit * k;
+    const py = floor - pos[1] * cam.unit * k;
+    if (t < 0 && !still) {
+      const stomp = (power) => {
+        m.hit = { x: px, at: now, amp: power };
+        m.fx.splash(px, floor + 6, s * 1.5 * k, power);
+      };
+      lands.forEach((at, i) => age > at && age < at + 0.5 && once(`hop${i}`, () => stomp(0.7)));
+      if (age > land && age < land + 0.6) once('land', () => {
+        stomp(1.1);
+        m.fx.ring(px, floor, cam.unit * 1.5, 0.9);
+      });
+      if (g.speed > 0.05 && g.k < 0.97 && !g.gather) m.fx.trail(px + rndSpread(k, cam.unit), py - cam.unit * 0.9 * k, s * 2 * Math.min(1.4, k), 1);
+      if (g.gather > 0.1) {
+        const cy = cam.ground - cam.unit * 0.95;
+        if (wide) [-1, 1].forEach((side) => m.fx.converge(cam.cx, cy, s * 1.9, side, 2));
+        else m.fx.converge(cam.cx, cy, s * 1.7, 0, 3);
+      }
+    }
+    if (t > 1 && t < 1.9) m.fx.trail(px, py - cam.unit * 0.9, s * 2, 2);
+
+    // Đêm rồi bình minh: quầng sáng nở ra từ chân dê
+    const night = t >= 0 ? 0 : g.night;
+    if (el.night) {
+      const R = (g.dawn || 0) ** 1.4 * (Math.hypot(W, H) * 1.15 + 240) - 240;
+      el.night.style.visibility = night > 0.001 ? 'visible' : 'hidden';
+      el.night.style.setProperty('--r', `${R}px`);
+      el.night.style.setProperty('--x', `${px}px`);
+      el.night.style.setProperty('--y', `${floor - cam.unit * 0.8}px`);
+    }
+    el.root.classList.toggle('is-night', night > 0.72);
+    el.root.classList.toggle('is-coming', !still && t < 0 && age < end - 0.15);
+    el.front.style.opacity = 1 - 0.6 * night;
+    el.shadow.style.transform = `translate(${px}px, ${floor}px) scale(${(cam.unit * k) / 100})`;
+    el.shadow.style.opacity = clamp(1 - pos[1] / 1.6) * 0.5 * (1 - night) * g.form * (re.hidden ? 0 : 1);
+
+    drawScene(dt, { t, now, glow: easeOut(clamp(age / 1.6)) * (1 - night), speed: t >= 0 ? bump(t, 0.95, 1.2) * 0.8 : g.speed * 0.8, offer });
+    return {
+      pose: { t: time, phase, run, air, crouch, turn: (m.lookX * -16 - 6) * calm, energy: still ? 0 : 1 },
+      nod: re.nod + offer * 9 + m.lookY * 6 * calm + (t < 0 ? m.hover * 5 * Math.sin(time * 9) : 0),
+      still,
+      pos,
+      yaw,
+      pitch: g.pitch,
+      size: 1 + offer * 0.03,
+      cam,
+      time,
+      night,
+      form: Math.min(g.form, 1),
+      flash: g.flash,
+      trail,
+      keep: 0.945 ** clamp(dt * 60, 0.4, 5),
+      alpha: re.hidden ? 0 : m.back ? clamp((now - m.back) / 500) : 1,
+    };
+  };
+
+  /** Lá thư treo ở miệng dê 3D */
+  const onFrame3d = ({ dt, mouth, nod, unit }) => {
+    if (!box?.cam) return;
+    const scale = unit / 560;
+    onFrame({ dt, mouth, nod: nod * 0.004, scale: scale || 0.01, flip: m.director.right });
+    const age = (performance.now() - m.start) / 1000;
+    const ready = age > m.director.T * 0.8 || still;
+    el.letter.style.pointerEvents = ready ? 'auto' : 'none';
+    el.letter.style.opacity = clamp((m.director.at(age).form - 0.75) * 4) * (m.back ? clamp((performance.now() - m.back) / 500) : 1);
+  };
+
+  const onFrame = ({ dt, mouth, nod, scale, flip }) => {
     const node = el.letter;
     if (!node || !box) return;
     // Lá thư là con lắc treo ở miệng: đo gia tốc thật của miệng trên màn hình
@@ -284,7 +421,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     } else m.grip = { x: grip.left, y: grip.top, vx: 0, vy: 0 };
 
     const t = m.click === null ? -1 : (performance.now() - m.click) / 1000;
-    const angle = -0.07 + nod * 0.55 + m.angle;
+    const angle = (-0.07 + nod * 0.55) * (flip ? -1 : 1) + m.angle;
     const k = (LETTER_W * scale) / box.envW;
     node.style.transform = `translate(${mouth.x - box.envW * GRIP.x}px, ${mouth.y - box.envH * GRIP.y}px) rotate(${angle}rad) scale(${k})`;
     if (t < T.release) {
@@ -297,29 +434,46 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
 
   const w = box ? box.s * STAGE_W : 1;
   const envStyle = box ? { width: box.envW, height: box.envH } : undefined;
+  const letterButton = box && (
+    <button
+      ref={ref('letter')}
+      type="button"
+      className="letter-btn"
+      style={{ ...envStyle, transformOrigin: `${GRIP.x * 100}% ${GRIP.y * 100}%` }}
+      onClick={onOpen}
+      onPointerEnter={() => (m.hover = 1)}
+      onPointerLeave={() => (m.hover = 0)}
+      aria-label="Lá thư mời, chạm để mở thiệp"
+    >
+      <Envelope />
+      <i className="env-grip" style={{ left: `${GRIP.x * 100}%`, top: `${GRIP.y * 100}%` }} />
+    </button>
+  );
+
   return (
     <div ref={ref('root')} className={`experience ${isOpen ? 'is-open' : ''}`}>
       <div ref={ref('halo')} className="halo" aria-hidden="true" />
       <canvas ref={ref('back')} className="silk" aria-hidden="true" />
-      <div ref={ref('stage')} className="ram-stage" style={{ width: w, height: (w * RAM_H) / STAGE_W }}>
-        {box && (
-          <LivingRam padX={PAD_X} holding getActing={getActing} onFrame={onFrame}>
-            <button
-              ref={ref('letter')}
-              type="button"
-              className="letter-btn"
-              style={{ ...envStyle, transformOrigin: `${GRIP.x * 100}% ${GRIP.y * 100}%` }}
-              onClick={onOpen}
-              onPointerEnter={() => (m.hover = 1)}
-              onPointerLeave={() => (m.hover = 0)}
-              aria-label="Lá thư mời, chạm để mở thiệp"
-            >
-              <Envelope />
-              <i className="env-grip" style={{ left: `${GRIP.x * 100}%`, top: `${GRIP.y * 100}%` }} />
-            </button>
-          </LivingRam>
-        )}
-      </div>
+      {is3d ? (
+        <>
+          <div ref={ref('night')} className="night" aria-hidden="true" />
+          <div ref={ref('shadow')} className="goat-shadow" aria-hidden="true" />
+          {box?.cam && (
+            <>
+              <LivingGoat getActing={direct3d} onFrame={onFrame3d} onFail={() => setNo3d(true)} />
+              {letterButton}
+            </>
+          )}
+        </>
+      ) : (
+        <div ref={ref('stage')} className="ram-stage" style={{ width: w, height: (w * RAM_H) / STAGE_W }}>
+          {box && !box.cam && (
+            <LivingRam padX={PAD_X} holding getActing={getActing} onFrame={onFrame}>
+              {letterButton}
+            </LivingRam>
+          )}
+        </div>
+      )}
       <canvas ref={ref('front')} className="silk" aria-hidden="true" />
 
       <div ref={ref('intro')} className="intro">

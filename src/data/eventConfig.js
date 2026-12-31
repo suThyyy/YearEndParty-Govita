@@ -16,6 +16,10 @@ export const eventConfig = {
   eventTitle: 'GOVITA YEAR END PARTY 2026',
   lockupTitle: ['Year End', 'Party 2026'], // hai cụm chữ lớn ở màn hình đầu
   tagline: 'Tech for Life',
+  // Trang chọn mẫu đang bật. Chốt xong: đặt chooseIntro = false và ghi mẫu được chọn vào intro.
+  // Các mẫu: 'than-ho-menh' | 'tren-troi' | 'phi-lai' | 'tu-anh-sang' | 'hien-tai'
+  chooseIntro: true,
+  intro: 'than-ho-menh',
 
   // 2. Nội dung thư mời Tất Niên
   letterTitle: 'Thư Mời',
