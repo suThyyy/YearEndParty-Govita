@@ -1,0 +1,113 @@
+.gallery {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: #e2f1fa;
+}
+.gallery-view { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.picker {
+  position: relative;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: minmax(0,1.64fr) minmax(0,1fr) auto;
+  align-items: end;
+  gap: clamp(16px,2vw,38px);
+  background: white;
+  padding: 17px max(22px,3.2vw) max(20px, env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 26px #0a49741c;
+  color: #163b69;
+}
+.picker h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px;
+  font: 600 14px/1.25 'Be Vietnam Pro',sans-serif;
+}
+.picker h2 span { color: #1676c3; font-size: 12px; font-weight: 700; }
+.picker h2 b, .picker .number, .picker .short { display: none; }
+.choices { display: grid; gap: 7px; }
+.motions { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.goats { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.picker button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 6px;
+  height: 52px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: #f5f9fd;
+  border: 1px solid #d8e7f2;
+  cursor: pointer;
+  font: 600 clamp(12px,.94vw,15px)/1.32 'Be Vietnam Pro',sans-serif;
+  transition: background .15s, border-color .15s;
+}
+.picker button:hover { border-color: #8cbfe9; background: #e9f6ff; }
+.picker .motions button[aria-pressed=true], .picker .picker-tools .copy {
+  background: #125bb4;
+  color: #fff;
+  border-color: #125bb4;
+}
+.picker .goats button { overflow: hidden; padding: 0 4px; }
+.goats img { width: clamp(32px,3.3vw,48px); align-self: end; }
+.picker .goats button[aria-pressed=true] {
+  border-color: #1173c9;
+  background: #e6f4ff;
+  color: #0052a4;
+  box-shadow: inset 0 0 0 1px #1173c9;
+}
+.picker-tools { display: grid; grid-template-columns: 38px 1fr; gap: 7px; position: relative; }
+.picker-tools button { height: 38px; padding: 0 10px; font-size: 13px; }
+.picker-tools .copy { grid-column: span 2; }
+.copy-fallback { position: absolute; right: 0; bottom: 100%; background: white; width: min(310px,90vw); padding: 15px; border: 1px solid #cfe3f3; border-radius: 16px; box-shadow: 0 4px 32px #07396533; font-size: 14px; }
+.copy-fallback textarea { display: block; width: 100%; height: 6em; margin: 8px 0; background: #f5f9fd; }
+@media (min-width: 901px) {
+  .gallery.is-phone .gallery-view { flex: none; width: 390px; height: min(844px,calc(100dvh - 164px)); margin: auto; border-radius: 30px; box-shadow: 0 0 0 7px #163b69, 0 10px 45px #0448862e; }
+}
+@media (max-width: 1260px) {
+  .picker { gap: 16px; padding-inline: 18px; }
+  .picker .full { display: none; }
+  .picker .short { display: inline; }
+  .picker .goats button { gap: 2px; }
+}
+@media (max-width: 900px) {
+  .picker { grid-template-columns: 1fr; gap: 10px; padding: 12px 14px max(10px,env(safe-area-inset-bottom)); }
+  .picker h2 { margin-bottom: 6px; font-size: 13px; }
+  .picker button { height: 42px; }
+  .picker-tools { display: flex; justify-content: space-between; }
+  .picker-tools button { flex: 1; height: 38px; font-size: 12px; }
+  .picker-tools .copy { flex: 1.5; }
+  .picker-tools .device { display: none; }
+  .goats img { width: 36px; }
+}
+@media (max-width: 550px) {
+  .picker .short { display: none; }
+  .picker .number { display: inline; font-size: 15px; }
+  .picker h2 b { display: inline; margin-left: auto; color: #1267b8; font-weight: 500; font-size: 12px; }
+  .picker .motions button { height: 36px; }
+  .choices { gap: 5px; }
+  .picker .goats button { font-size: 11px; }
+}
+@media (max-width: 370px) {
+  .goats img { width: 27px; }
+  .picker { padding-inline: 8px; }
+  .picker .goats button { font-size: 10px; }
+}
+@media (max-height: 730px) and (max-width: 900px) {
+  .picker { gap: 6px; padding-block: 7px; }
+  .picker h2 { margin-bottom: 4px; }
+  .picker button { height: 35px; }
+  .goats img { width: 28px; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .gallery { flex-direction: row; }
+  .picker { width: 215px; overflow-y: auto; grid-template-columns: minmax(0,1fr); align-content: center; }
+  .picker h2 b,.picker .short { display: none; }
+  .picker .number { display: inline; }
+  .goats { grid-template-columns: 1fr; }
+  .picker .goats button { justify-content: flex-start; padding-left: 20px; }
+  .picker-tools { flex-wrap: wrap; }
+  .picker-tools button { flex-basis: 100%; }
+}

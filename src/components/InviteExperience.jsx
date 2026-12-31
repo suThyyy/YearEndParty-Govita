@@ -14,7 +14,8 @@ import InvitationCard from './InvitationCard';
 const PAD_X = 120;
 const STAGE_W = RAM_W + PAD_X;
 const LETTER_W = 372; // px ảnh gốc
-const GRIP = { x: 0.47, y: 0.05 };
+const PHOTO_GRIP = { x: 0.47, y: 0.05 };
+const CORD_GRIP = { x: 0.50, y: -0.66 };
 const FADE_SEC = 0.7; // linh dương hiện dần tại chỗ khi vào trang
 
 /* Mốc thời gian (giây) tính từ lúc bấm lá thư */
@@ -50,9 +51,9 @@ function layout(W, H, introEnd) {
 function layout3d(W, H, introEnd, intro) {
   const wide = W >= H * 1.3;
   const free = H * 0.86 - introEnd;
-  const unit = wide ? Math.min(H * 0.375, W * 0.235) : Math.max(90, Math.min(W * 0.455, free / 2.05));
+  const unit = wide ? Math.min(H * 0.365, W * 0.224) : Math.max(90, Math.min(W * 0.405, free / 2.26));
   // Màn hình dọc: đứng quanh giữa để lá thư vừa tầm ngón tay, còn dư chỗ thì chia đều trên dưới
-  const ground = wide ? H * 0.855 : Math.min(H * 0.86, introEnd + 2.02 * unit + Math.max(0, free - 2.05 * unit) * 0.42);
+  const ground = wide ? H * 0.855 : Math.min(H * 0.86, introEnd + 2.18 * unit + Math.max(0, free - 2.26 * unit) * 0.42);
   const s = unit / 420;
   const top = ground - 872 * s;
   // Chừa chỗ cho lá thư ở phía mặt dê
@@ -62,12 +63,14 @@ function layout3d(W, H, introEnd, intro) {
 }
 
 /**
- * intro: kiểu xuất hiện (xem goat3d/directors.js). 'hien-tai' là ảnh linh dương bán thân, các kiểu còn lại là dê 3D đủ thân.
+ * Mẫu 5 + Ngọc lam dùng đúng ảnh bán thân. Hai tạo hình khác đứng sẵn trên sân khấu.
  */
-export default function InviteExperience({ isOpen, onOpen, onClose, recipient, intro = eventConfig.intro }) {
+export default function InviteExperience({ isOpen, onOpen, onClose, recipient, intro = eventConfig.intro, model = eventConfig.goatModel ?? 'jade' }) {
   const still = useReducedMotion();
   const [no3d, setNo3d] = useState(false);
-  const is3d = intro !== 'hien-tai' && !no3d;
+  const is3d = !(intro === 'hien-tai' && model === 'jade') && !no3d;
+  const withCord = is3d && model === 'ibex';
+  const GRIP = withCord ? CORD_GRIP : PHOTO_GRIP;
   const el = useRef({}).current;
   const ref = (name) => (node) => {
     el[name] = node;
@@ -397,8 +400,8 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
     if (!box?.cam) return;
     const scale = unit / 560;
     onFrame({ dt, mouth, nod: nod * 0.004, scale: scale || 0.01, flip: m.director.right });
-    const age = (performance.now() - m.start) / 1000;
-    const ready = age > m.director.T * 0.8 || still;
+    const age = still ? 99 : (performance.now() - m.start) / 1000;
+    const ready = age > m.director.T * 0.8;
     el.letter.style.pointerEvents = ready ? 'auto' : 'none';
     el.letter.style.opacity = clamp((m.director.at(age).form - 0.75) * 4) * (m.back ? clamp((performance.now() - m.back) / 500) : 1);
   };
@@ -421,8 +424,16 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
     } else m.grip = { x: grip.left, y: grip.top, vx: 0, vy: 0 };
 
     const t = m.click === null ? -1 : (performance.now() - m.click) / 1000;
-    const angle = (-0.07 + nod * 0.55) * (flip ? -1 : 1) + m.angle;
+    let angle = (-0.07 + nod * 0.55) * (flip ? -1 : 1) + m.angle;
     const k = (LETTER_W * scale) / box.envW;
+    if (withCord && !box.wide) {
+      // Quai dài làm góc dưới thư văng xa hơn. Giữ điểm treo ở miệng,
+      // chỉ giới hạn góc lắc theo khoảng trống tới hai mép màn hình.
+      const reach = box.envH * k * (1 - GRIP.y);
+      const half = box.envW * k * 0.5;
+      const limit = (gap) => Math.asin(clamp((gap - half - 8) / reach, -0.62, 1));
+      angle = clamp(angle, -limit(box.W - mouth.x), limit(mouth.x));
+    }
     node.style.transform = `translate(${mouth.x - box.envW * GRIP.x}px, ${mouth.y - box.envH * GRIP.y}px) rotate(${angle}rad) scale(${k})`;
     if (t < T.release) {
       const r = node.getBoundingClientRect();
@@ -445,6 +456,13 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
       onPointerLeave={() => (m.hover = 0)}
       aria-label="Lá thư mời, chạm để mở thiệp"
     >
+      {withCord && (
+        <svg className="letter-cord" viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M26 42 Q42 23 50 1 Q58 23 74 42" stroke="#875b2c" strokeWidth="1.35" fill="none" />
+          <path d="M26 42 Q42 23 50 1 Q58 23 74 42" stroke="#ffd889" strokeWidth=".75" fill="none" />
+          <circle cx="50" cy="1" r="1.65" fill="#ffde94" stroke="#986223" strokeWidth=".45" />
+        </svg>
+      )}
       <Envelope />
       <i className="env-grip" style={{ left: `${GRIP.x * 100}%`, top: `${GRIP.y * 100}%` }} />
     </button>
@@ -460,7 +478,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
           <div ref={ref('shadow')} className="goat-shadow" aria-hidden="true" />
           {box?.cam && (
             <>
-              <LivingGoat getActing={direct3d} onFrame={onFrame3d} onFail={() => setNo3d(true)} />
+              <LivingGoat model={model} getActing={direct3d} onFrame={onFrame3d} onFail={() => setNo3d(true)} />
               {letterButton}
             </>
           )}

@@ -1,3 +1,5 @@
+import ibex from './ibex';
+import jade from './jade';
 import { BONES } from './skeleton';
 
 const STRIDE = 20;
@@ -142,13 +144,13 @@ export function rotation(yaw, pitch = 0, roll = 0) {
 }
 
 /** Trả về null nếu máy không vẽ được WebGL */
-export function createGoatRenderer(canvas, data) {
+export function createGoatRenderer(canvas, data, model) {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
   if (!gl) return null;
   const [, vCount, iCount] = new Uint32Array(data, 0, 3);
   let goat, smoke, show;
   try {
-    goat = program(gl, VERT, FRAG);
+    goat = program(gl, VERT, model === 'jade' ? jade : model === 'ibex' ? ibex : FRAG);
     smoke = program(gl, QUAD, SMOKE);
     show = program(gl, QUAD, SHOW);
   } catch (e) {
