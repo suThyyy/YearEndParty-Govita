@@ -345,9 +345,9 @@ export default function AmbientMusicButton() {
           type="button"
           onClick={cycleTrack}
           title="Đổi giai điệu nhạc nền"
-          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/80 px-2.5 py-1.5 text-[11px] font-medium text-[#5E0612] shadow-xs ring-1 ring-[#F3D58A]/50 backdrop-blur-md transition-all hover:bg-white"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/80 px-2.5 py-1.5 text-[11px] font-medium text-gv-royal shadow-xs ring-1 ring-gv-sky/50 backdrop-blur-md transition-all hover:bg-white"
         >
-          <Music className="h-3 w-3 text-[#A81225]" />
+          <Music className="h-3 w-3 text-gv-azure" />
           <span>{currentTrack.label}</span>
         </button>
       )}
@@ -356,16 +356,16 @@ export default function AmbientMusicButton() {
         type="button"
         onClick={toggleMusic}
         title={isPlaying ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-[#5E0612] shadow-sm ring-1 ring-[#F3D58A]/50 backdrop-blur-md transition-all hover:bg-white"
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs font-medium text-gv-royal shadow-sm ring-1 ring-gv-sky/50 backdrop-blur-md transition-all hover:bg-white"
       >
         {isPlaying ? (
           <>
-            <Volume2 className="h-3.5 w-3.5 text-[#A81225]" />
+            <Volume2 className="h-3.5 w-3.5 text-gv-azure" />
             <span className="hidden sm:inline">Nhạc: Bật</span>
           </>
         ) : (
           <>
-            <VolumeX className="h-3.5 w-3.5 text-[#5E0612]/70" />
+            <VolumeX className="h-3.5 w-3.5 text-gv-royal/70" />
             <span className="hidden sm:inline">Nhạc: Tắt</span>
           </>
         )}
