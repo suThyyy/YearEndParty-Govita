@@ -16,6 +16,9 @@ export const eventConfig = {
   eventTitle: 'GOVITA YEAR END PARTY 2026',
   lockupTitle: ['Year End', 'Party 2026'], // hai cụm chữ lớn ở màn hình đầu
   tagline: 'Tech for Life',
+  // Nhạc nền tự mở khi vào trang: file trong public/, để trống nếu không muốn nhạc
+  musicUrl: asset('nhac-tet.mp3'),
+  musicVolume: 0.5, // 0 đến 1
   // Trang chọn mẫu đang bật. Chốt xong: đặt chooseIntro = false và ghi mẫu được chọn vào intro.
   // Các mẫu: 'than-ho-menh' | 'tren-troi' | 'phi-lai' | 'tu-anh-sang' | 'hien-tai'
   chooseIntro: true,

@@ -3,7 +3,7 @@ import { MotionConfig } from 'framer-motion';
 import { eventConfig } from './data/eventConfig';
 import { parseInviteFromLocation } from './utils/inviteLink';
 import AdminPage from './components/AdminPage';
-import AmbientMusicButton from './components/AmbientMusicButton';
+import BackgroundMusic from './components/BackgroundMusic';
 import Gallery from './components/Gallery';
 import InviteExperience from './components/InviteExperience';
 
@@ -70,9 +70,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-screen min-h-dvh w-full flex-col overflow-x-hidden">
-        <div className="absolute right-4 top-4 z-[55] sm:right-6 sm:top-5">
-          <AmbientMusicButton />
-        </div>
+        <BackgroundMusic />
 
         <main className="relative flex w-full flex-1 flex-col">
           <InviteExperience
