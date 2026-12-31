@@ -7,7 +7,7 @@ export const INTROS = [
   { id: 'tren-troi', name: 'Từ trên trời', wide: 'Phi từ trời cao xuống theo đường cong', tall: 'Rơi thẳng từ trên xuống, nhún một cái rồi đứng' },
   { id: 'phi-lai', name: 'Phi nước đại', wide: 'Chạy ngang từ phải vào, nhảy qua dải lụa', tall: 'Chạy dọc từ xa lại gần, nhỏ ra to' },
   { id: 'tu-anh-sang', name: 'Ánh sáng tụ lại', wide: 'Hai luồng sáng hai bên gom thành con dê', tall: 'Luồng sáng xoáy từ dưới lên thành con dê' },
-  { id: 'hien-tai', name: 'Bản hiện tại', wide: 'Dê hiện sẵn ở giữa', tall: 'Dê hiện sẵn ở giữa' },
+  { id: 'hien-tai', name: 'Hiện sẵn', wide: 'Dê hiện sẵn ở giữa', tall: 'Dê hiện sẵn ở giữa' },
 ];
 
 // Hướng đứng cuối: quay trái hoặc phải, chếch về phía người xem (điện thoại chếch nhiều hơn cho gọn bề ngang)
@@ -215,6 +215,7 @@ function gather(wide) {
 }
 
 export function createDirector(id, wide) {
+  if (id === 'hien-tai') return { T: 0, land: -1, at: () => ({ ...base, ...still, yaw: wide ? LEFT : LEFT_TALL }) };
   if (id === 'than-ho-menh') return patronus(wide);
   if (id === 'tren-troi') return fromSky(wide);
   if (id === 'phi-lai') return gallop(wide);

@@ -2,21 +2,31 @@ import { useEffect, useRef } from 'react';
 import { boneMatrices, bonePoint, goatPose3d, MOUTH3D } from './skeleton';
 import { createGoatRenderer, project, rotation } from './renderer';
 
-let cache;
-/** Tải lưới dê một lần, dùng lại khi đổi mẫu */
-export const loadGoat = () =>
-  (cache ||= fetch(`${import.meta.env.BASE_URL}goat3d.bin`)
-    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`goat3d ${r.status}`))))
-    .catch((e) => {
-      cache = undefined;
-      throw e;
-    }));
+const cache = new Map();
+const meshes = { original: 'goat3d.bin', jade: 'jade.bin', ibex: 'ibex.bin' };
+const mouths = { original: MOUTH3D, jade: ['head', [1.115, 1.226, 0]], ibex: ['head', [1.125, 1.296, 0]] };
+
+export function loadGoat(model = 'original') {
+  if (!cache.has(model)) {
+    const mesh = fetch(import.meta.env.BASE_URL + meshes[model])
+      .then((response) => {
+        if (!response.ok) throw new Error('Mesh ' + response.status);
+        return response.arrayBuffer();
+      })
+      .catch((error) => {
+        cache.delete(model);
+        throw error;
+      });
+    cache.set(model, mesh);
+  }
+  return cache.get(model);
+}
 
 /**
  * Dê 3D đủ thân. Mỗi khung hình hỏi getActing(dt) -> tư thế + vị trí + máy quay, vẽ, rồi báo onFrame({ dt, mouth, nod, unit }).
  * onFail: máy không vẽ được WebGL hoặc không tải được lưới.
  */
-export default function LivingGoat({ getActing, onFrame, onFail }) {
+export default function LivingGoat({ model = 'original', getActing, onFrame, onFail }) {
   const ref = useRef(null);
   const cb = useRef({});
   cb.current = { getActing, onFrame, onFail };
@@ -26,10 +36,10 @@ export default function LivingGoat({ getActing, onFrame, onFail }) {
     let raf = 0;
     let off = false;
     let renderer;
-    loadGoat()
+    loadGoat(model)
       .then((data) => {
         if (off) return;
-        renderer = createGoatRenderer(canvas, data);
+        renderer = createGoatRenderer(canvas, data, model);
         if (!renderer) throw new Error('WebGL');
         let bones;
         let last = performance.now();
@@ -60,7 +70,7 @@ export default function LivingGoat({ getActing, onFrame, onFail }) {
           const h = canvas.clientHeight;
           const scene = { ...g, bones, rot: rotation(g.yaw, g.pitch, g.roll || 0), at: g.pos, w: Math.round(w * quality), h: Math.round(h * quality), cssW: w };
           if (w && h) renderer.draw(scene);
-          const mouth = project(bonePoint(bones, ...MOUTH3D), scene);
+          const mouth = project(bonePoint(bones, ...mouths[model]), scene);
           cb.current.onFrame({ dt, mouth, nod: sp.nod, unit: g.cam.unit * mouth.k });
         };
         raf = requestAnimationFrame(frame);
@@ -74,7 +84,7 @@ export default function LivingGoat({ getActing, onFrame, onFail }) {
       cancelAnimationFrame(raf);
       renderer?.dispose();
     };
-  }, []);
+  }, [model]);
 
   return <canvas ref={ref} className="goat-canvas" aria-hidden="true" />;
 }
