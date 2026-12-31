@@ -2,7 +2,8 @@
  * ============================================================================
  * CẤU HÌNH THƯ MỜI TẤT NIÊN — GOVITA YEAR END PARTY 2026 (ĐINH MÙI 2027)
  * ============================================================================
- * Thiết kế đỏ – vàng theo mẫu thiệp gốc, nội dung là thư mời dự tiệc YEP.
+ * Thiết kế: linh dương kính xanh trên dải lụa sáng, xanh dương – trắng theo logo.
+ * Màu sắc chỉnh tại src/index.css (khối @theme).
  */
 
 const asset = (file) => `${import.meta.env.BASE_URL}${file}`;
@@ -11,8 +12,10 @@ export const eventConfig = {
   // 1. Thông tin thương hiệu & tiêu đề
   brandName: 'Govita',
   logoUrl: asset('logo.png'),
-  goatImage: asset('goat-ram-2027.png'),
+  goatImage: asset('goat-ram-2027-blue.webp'),
   eventTitle: 'GOVITA YEAR END PARTY 2026',
+  lockupTitle: ['Year End', 'Party 2026'], // hai cụm chữ lớn ở màn hình đầu
+  tagline: 'Tech for Life',
 
   // 2. Nội dung thư mời Tất Niên
   letterTitle: 'Thư Mời',

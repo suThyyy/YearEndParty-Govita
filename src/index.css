@@ -1,243 +1,385 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    /* Logo Govita Brand Colors */
-    --govita-teal: #6BC4B8;
-    --govita-sky: #8BC4E8;
-    --govita-lavender: #B8A0D8;
-    --govita-rose: #E8A0B8;
-    --govita-navy: #1A2332;
-    --govita-ivory: #FDF8F0;
-    --govita-cream: #FFFBF5;
-    --govita-gold: #D4AF37;
-    --govita-silver: #E2E8F0;
-    --govita-crimson: #B85450;
-    --govita-deep-teal: #4A9E92;
-  }
+/* Bảng màu xanh – trắng theo logo Govita. Đổi màu chung tại đây. */
+@theme static {
+  --color-gv-ink: #0f3a6e;
+  --color-gv-slate: #3f6488;
+  --color-gv-royal: #1a5fb8;
+  --color-gv-azure: #2f93d8;
+  --color-gv-teal: #3fc1b4;
+  --color-gv-sky: #a9d8f5;
+  --color-gv-ice: #eef7fd;
+}
 
+@layer base {
   body {
-    font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    color: #FFF3D4;
-    background-color: #5E0612;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    color: var(--color-gv-ink);
+    background: #f4faff;
     overflow-x: hidden;
   }
+  :focus-visible {
+    outline: 3px solid var(--color-gv-teal);
+    outline-offset: 3px;
+  }
 }
 
-/* ===== TYPOGRAPHY CLASSES ===== */
-.font-serif-luxury {
-  font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+.experience {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  container-type: size;
+  background:
+    radial-gradient(70% 55% at 50% 42%, #fff 0%, rgba(255, 255, 255, 0) 100%),
+    linear-gradient(180deg, #d5ebf9 0%, #eef8fe 38%, #ffffff 62%, #d9effa 100%);
+}
+.silk {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-.font-serif-editorial {
-  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+/* Vầng sáng kính sau đầu linh dương */
+.halo {
+  position: absolute;
+  left: -430px;
+  top: -430px;
+  width: 860px;
+  height: 860px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle at 34% 26%, #fff 0%, rgba(255, 255, 255, 0.5) 34%, rgba(150, 209, 243, 0.42) 78%, rgba(98, 180, 232, 0.55) 100%);
+  box-shadow: inset 0 0 90px rgba(255, 255, 255, 0.95), 0 30px 120px rgba(47, 147, 216, 0.22);
 }
 
-.font-sans-modern {
-  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', sans-serif;
+.ram-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+/* Thân tan dần vào lụa ở mép phải và mép dưới */
+.ram-stage canvas:first-child {
+  /* Nửa trên (đầu, sừng) giữ nguyên; chỉ phần thân bên dưới mới tan */
+  mask-image: linear-gradient(180deg, #000 60%, transparent 66%), linear-gradient(90deg, #000 78%, transparent 99%), linear-gradient(180deg, #000 80%, transparent 97%);
+  mask-composite: add, intersect;
 }
 
-.font-display-tech {
-  font-family: 'Montserrat', 'Be Vietnam Pro', sans-serif;
+/* ===== PHONG BÌ ===== */
+.letter-btn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.env,
+.env-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.env {
+  filter: drop-shadow(0 22px 26px rgba(15, 74, 144, 0.34));
+}
+.env-grip {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+}
+.env-part {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.env-part:first-child > svg {
+  filter: drop-shadow(0 26px 34px rgba(15, 74, 144, 0.3));
+}
+.env-layer > svg,
+.env-part > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.env-flap {
+  transform-style: preserve-3d;
+}
+.env-pocket {
+  overflow: hidden;
+  border-radius: 1.9% / 3%;
+}
+.env-hinge {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 0;
+}
+.env-hinge > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 59%;
+  filter: drop-shadow(0 5px 6px rgba(27, 87, 171, 0.22));
+}
+.env-flap .flap-in,
+.env-flap.is-open .flap-out {
+  visibility: hidden;
+}
+.env-flap.is-open .flap-in {
+  visibility: visible;
+}
+.env-text {
+  position: absolute;
+  inset: 9% 0 auto;
+  display: block;
+  text-align: center;
+  color: var(--color-gv-slate);
+  font-size: clamp(14px, 3.4cqmin, 19px);
+}
+.env-text b {
+  display: block;
+  color: var(--color-gv-royal);
+  font: 800 clamp(21px, 5.9cqmin, 29px) / 1.2 'Montserrat', sans-serif;
+}
+.env-seal,
+.env-seal-spot {
+  position: absolute;
+  left: 50%;
+  top: 59%;
+  translate: -50% -50%;
+}
+.env-seal-spot {
+  translate: none;
+  width: 84px;
+  height: 84px;
+}
+.env-seal-spot .env-seal {
+  top: 50%;
+}
+.env-seal {
+  display: grid;
+  width: 84px;
+  height: 84px;
+  place-items: center;
+  border-radius: 48% 52% 50% 50% / 50% 48% 52% 50%;
+  background: linear-gradient(145deg, #58b4e6 0%, #2470c4 38%, #174f9f 68%, #2a86c9 100%);
+  box-shadow: 0 10px 20px -4px rgba(18, 66, 134, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(9, 40, 92, 0.4);
+}
+.env-seal > span {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #1a56a8, #2a7fcb);
+  box-shadow: inset 0 2px 5px rgba(9, 40, 92, 0.55), 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.letter-btn .env-seal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: seal 2.4s ease-out infinite;
+}
+@keyframes seal {
+  from {
+    box-shadow: 0 0 0 0 rgba(47, 147, 216, 0.55);
+  }
+  to {
+    box-shadow: 0 0 0 34px rgba(47, 147, 216, 0);
+  }
 }
 
-.font-soft-wellness {
-  font-family: 'Quicksand', 'Plus Jakarta Sans', sans-serif;
+/* ===== MỞ THƯ ===== */
+.opening {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
 }
-
-
-/* ===== STAGE CARD (co theo chiều cao viewport để không bị cắt) ===== */
+.card-scroll {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  overflow: visible;
+  padding: 22px 14px;
+}
+.card-scroll.is-done {
+  overflow-y: auto;
+}
+.card-scroll .stage-card {
+  margin: auto;
+}
+.letter-card {
+  visibility: hidden;
+}
+.card-tools {
+  opacity: 0;
+}
+.fx {
+  z-index: 50;
+}
 .stage-card {
   container-type: inline-size;
   width: 100%;
-  max-width: max(300px, min(600px, calc((100vh - 225px) / 1.4)));
+  max-width: max(340px, min(560px, calc((100cqh - 160px) / 1.46)));
+}
+.letter-card p {
+  text-wrap: balance;
 }
 
-@supports (height: 100dvh) {
-  .stage-card {
-    max-width: max(300px, min(600px, calc((100dvh - 225px) / 1.4)));
+/* ===== CHỮ MÀN ĐẦU ===== */
+.intro {
+  position: absolute;
+  inset: max(22px, 4.6cqh) 20px auto;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+.intro h1 {
+  margin-top: clamp(10px, 2cqh, 20px);
+  font: 800 min(12cqw, 7.6cqh) / 1.1 'Montserrat', sans-serif;
+  letter-spacing: -0.035em;
+}
+.intro h1 span {
+  display: inline-block;
+  padding-bottom: 0.08em;
+  background: linear-gradient(178deg, #0f4a9a 12%, #2f93d8 92%);
+  background-clip: text;
+  color: transparent;
+  white-space: pre;
+  animation: word 0.9s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) rotate(4deg);
+  }
+}
+.intro p {
+  color: var(--color-gv-royal);
+  font-size: clamp(17px, 2.3cqh, 22px);
+}
+.hint {
+  position: absolute;
+  inset: auto 0 max(18px, 3cqh);
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-gv-ink);
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+.is-open .intro,
+.is-open .hint {
+  opacity: 0;
+}
+
+@container (min-aspect-ratio: 13 / 10) {
+  .intro {
+    inset: 0 auto 0 5cqw;
+    width: 27cqw;
+    align-content: center;
+    justify-items: start;
+    text-align: left;
+  }
+  .intro h1 {
+    font-size: min(5.3cqw, 12.5cqh);
+  }
+  .hint {
+    inset: auto 0 3cqh 5cqw;
+    text-align: left;
   }
 }
 
-/* ===== PAPER & TEXTURE EFFECTS ===== */
-.texture-paper {
-  background-image:
-    radial-gradient(ellipse at 20% 50%, rgba(107, 196, 184, 0.03) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 20%, rgba(139, 196, 232, 0.03) 0%, transparent 50%),
-    url("data:image/svg+xml,%3Csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
-}
-
-.texture-linen {
-  background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 255, 255, 0.08) 0px,
-      rgba(255, 255, 255, 0.08) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      rgba(26, 35, 50, 0.02) 0px,
-      rgba(26, 35, 50, 0.02) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-}
-
-.texture-ivory {
-  background-color: #FDF8F0;
-  background-image:
-    radial-gradient(ellipse at 30% 40%, rgba(212, 175, 55, 0.04) 0%, transparent 60%),
-    radial-gradient(ellipse at 70% 60%, rgba(107, 196, 184, 0.04) 0%, transparent 60%);
-}
-
-.texture-cream {
-  background-color: #FFFBF5;
-  background-image:
-    linear-gradient(180deg, rgba(212, 175, 55, 0.02) 0%, transparent 30%),
-    radial-gradient(ellipse at 50% 0%, rgba(184, 84, 80, 0.03) 0%, transparent 50%);
-}
-
-/* ===== 3D ENVELOPE PERSPECTIVE ===== */
-.perspective-1600 {
-  perspective: 1600px;
-}
-
-.preserve-3d {
-  transform-style: preserve-3d;
-}
-
-.backface-hidden {
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-/* ===== ANIMATIONS ===== */
-@keyframes auroraShift {
-  0%, 100% {
-    transform: translate(0%, 0%) scale(1);
-  }
-  33% {
-    transform: translate(4%, -3%) scale(1.06);
-  }
-  66% {
-    transform: translate(-3%, 4%) scale(0.97);
+@media (prefers-reduced-motion: reduce) {
+  .env-seal::after,
+  .intro h1 span,
+  .pulse-draw,
+  .pulse-node {
+    animation: none !important;
   }
 }
 
-.animate-aurora-slow {
-  animation: auroraShift 14s ease-in-out infinite;
-}
-
-@keyframes gentleFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.animate-gentle-float {
-  animation: gentleFloat 4s ease-in-out infinite;
-}
-
-@keyframes sealPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(107, 196, 184, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 12px rgba(107, 196, 184, 0);
-  }
-}
-
-.animate-seal-pulse {
-  animation: sealPulse 2.5s ease-in-out infinite;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% center;
-  }
-  100% {
-    background-position: 200% center;
-  }
-}
-
-.animate-shimmer {
-  background-size: 200% auto;
-  animation: shimmer 3s linear infinite;
-}
-
-@keyframes sparkleTwinkle {
-  0%, 100% {
-    transform: scale(0.72) rotate(0deg);
-    opacity: 0.45;
-  }
-  50% {
-    transform: scale(1.15) rotate(16deg);
-    opacity: 1;
-  }
-}
-
-.sparkle-twinkle {
-  animation: sparkleTwinkle 3.4s ease-in-out infinite;
-  transform-origin: center;
-}
-
-/* ===== DECORATIVE ELEMENTS ===== */
-.border-gold-gradient {
-  border-image: linear-gradient(135deg, #D4AF37, #F0D983, #D4AF37) 1;
-}
-
-.border-teal-gradient {
-  border-image: linear-gradient(135deg, #6BC4B8, #8BC4E8, #6BC4B8) 1;
-}
-
-/* Gold foil text effect */
-.text-gold-foil {
-  background: linear-gradient(135deg, #D4AF37 0%, #F0D983 40%, #D4AF37 60%, #C49B2C 100%);
+/* ===== CHỮ ÁNH KIM XANH, VIỀN TRẮNG ===== */
+.kv-metal {
+  --kv-base: linear-gradient(#1f63ba, #1f63ba);
+  color: var(--color-gv-royal);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 14%, rgba(10, 48, 110, 0.34) 40%, rgba(120, 214, 250, 0.5) 60%, rgba(12, 60, 130, 0.12) 86%),
+    var(--kv-base);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* Elegant divider with diamond */
-.divider-elegant {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+/* Xanh dương chuyển ngọc về cuối, như "2026" trong key visual */
+.kv-metal-teal {
+  --kv-base: linear-gradient(92deg, #1f63ba 0%, #2374c6 50%, #2f9fd0 68%, #3dbfb3 90%);
 }
 
-.divider-elegant::before,
-.divider-elegant::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.4), transparent);
+.kv-outline {
+  filter:
+    drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff)
+    drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)
+    drop-shadow(0 2px 3px rgba(27, 87, 171, 0.34));
 }
 
-.divider-elegant .diamond {
-  width: 6px;
-  height: 6px;
-  background: #D4AF37;
-  transform: rotate(45deg);
-  flex-shrink: 0;
+/* Nét nhịp tim chạy một lần khi thiệp mở ra */
+@keyframes pulseDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
-/* ===== CUSTOM SCROLLBAR ===== */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+.pulse-draw {
+  stroke-dasharray: 1;
+  animation: pulseDraw 1.7s 3s cubic-bezier(0.5, 0, 0.2, 1) both;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+
+@keyframes nodeOn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
-::-webkit-scrollbar-thumb {
-  background: rgba(107, 196, 184, 0.35);
-  border-radius: 9999px;
+
+.pulse-node {
+  animation: nodeOn 0.35s 4.5s ease-out both;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(107, 196, 184, 0.55);
+
+/* ===== NỀN XANH TRẮNG THEO LOGO: trắng ở tâm, xanh trời ở góc, ngọc rất nhẹ ===== */
+.letter-card.kv-backdrop {
+  background:
+    radial-gradient(58% 52% at 50% 46%, #ffffff 0%, rgba(255, 255, 255, 0.78) 48%, transparent 100%),
+    radial-gradient(46% 50% at 0% 0%, #d3eff0 0%, transparent 100%),
+    radial-gradient(60% 64% at 100% 4%, #a5d5f3 0%, transparent 100%),
+    radial-gradient(54% 52% at 0% 100%, #b4e2ea 0%, transparent 100%),
+    radial-gradient(54% 52% at 100% 100%, #b7dcf5 0%, transparent 100%),
+    #e6f3fc;
+}
+
+
+/* Khung xem trước ở trang quản lý */
+.kv-backdrop {
+  background: var(--color-gv-ice);
+}
+
+.font-display-tech {
+  font-family: 'Montserrat', 'Be Vietnam Pro', sans-serif;
 }

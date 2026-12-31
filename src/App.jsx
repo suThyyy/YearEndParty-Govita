@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { eventConfig } from './data/eventConfig';
 import { parseInviteFromLocation } from './utils/inviteLink';
 import AdminPage from './components/AdminPage';
 import AmbientMusicButton from './components/AmbientMusicButton';
-import BokehBackground from './components/BokehBackground';
-import EnvelopeStage from './components/EnvelopeStage';
+import InviteExperience from './components/InviteExperience';
 
 function getBasePath() {
   const base = (import.meta.env.BASE_URL || '/').trim();
@@ -58,35 +58,21 @@ export default function App() {
   }
 
   return (
-    <div className="relative flex min-h-screen min-h-dvh w-full flex-col overflow-x-hidden bg-gradient-to-br from-[#5E0612] via-[#7E0A1B] to-[#4A040D] transition-colors duration-700">
-      {/* Ambient Lighting đỏ – vàng ấm */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[#D4AF37]/14 blur-[110px]" />
-        <div className="absolute -right-24 top-1/4 h-96 w-96 rounded-full bg-[#C2182B]/25 blur-[110px]" />
-        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-[#F0D983]/10 blur-[100px]" />
-      </div>
-
-      <BokehBackground />
-
-      {/* Top Utility Bar */}
-      <header className="relative z-30 mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-4 sm:px-6 sm:pt-5">
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-[11px] font-medium text-[#5E0612] ring-1 ring-[#F3D58A]/40 backdrop-blur-md">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" />
-          <span>Govita YEP 2026</span>
+    <MotionConfig reducedMotion="user">
+      <div className="relative flex min-h-screen min-h-dvh w-full flex-col overflow-x-hidden">
+        <div className="absolute right-4 top-4 z-30 sm:right-6 sm:top-5">
+          <AmbientMusicButton />
         </div>
 
-        <AmbientMusicButton />
-      </header>
-
-      {/* Main Centered Invitation Stage */}
-      <main className="relative z-20 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-3 pb-3 pt-2 sm:px-6 sm:pb-5">
-        <EnvelopeStage
-          isOpen={isOpen}
-          onOpen={() => setIsOpen(true)}
-          onClose={() => setIsOpen(false)}
-          recipient={initial.recipient}
-        />
-      </main>
-    </div>
+        <main className="relative flex w-full flex-1 flex-col">
+          <InviteExperience
+            isOpen={isOpen}
+            onOpen={() => setIsOpen(true)}
+            onClose={() => setIsOpen(false)}
+            recipient={initial.recipient}
+          />
+        </main>
+      </div>
+    </MotionConfig>
   );
 }
