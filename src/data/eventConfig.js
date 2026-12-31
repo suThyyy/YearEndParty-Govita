@@ -5,11 +5,13 @@
  * Thiết kế đỏ – vàng theo mẫu thiệp gốc, nội dung là thư mời dự tiệc YEP.
  */
 
+const asset = (file) => `${import.meta.env.BASE_URL}${file}`;
+
 export const eventConfig = {
   // 1. Thông tin thương hiệu & tiêu đề
   brandName: 'Govita',
-  logoUrl: '/logo.png',
-  goatImage: '/goat-ram-2027.png',
+  logoUrl: asset('logo.png'),
+  goatImage: asset('goat-ram-2027.png'),
   eventTitle: 'GOVITA YEAR END PARTY 2026',
 
   // 2. Nội dung thư mời Tất Niên

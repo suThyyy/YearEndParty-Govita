@@ -6,8 +6,24 @@ import AmbientMusicButton from './components/AmbientMusicButton';
 import BokehBackground from './components/BokehBackground';
 import EnvelopeStage from './components/EnvelopeStage';
 
+function getBasePath() {
+  const base = (import.meta.env.BASE_URL || '/').trim();
+  if (!base || base === '/') return '/';
+  return base.endsWith('/') ? base : `${base}/`;
+}
+
+function stripBasePath(pathname) {
+  const raw = pathname || '/';
+  const base = getBasePath();
+  if (base !== '/' && raw.startsWith(base.slice(0, -1))) {
+    const rest = raw.slice(base.length - 1);
+    return rest || '/';
+  }
+  return raw;
+}
+
 function isAdminPath(pathname) {
-  const normalized = pathname.replace(/\/+$/, '').toLowerCase();
+  const normalized = stripBasePath(pathname).replace(/\/+$/, '').toLowerCase() || '/';
   return normalized === '/admin' || normalized === '/quan-ly';
 }
 
@@ -34,8 +50,8 @@ export default function App() {
     return (
       <AdminPage
         onNavigateHome={() => {
-          window.history.pushState({}, '', '/');
-          setPathname('/');
+          window.history.pushState({}, '', getBasePath());
+          setPathname(getBasePath());
         }}
       />
     );

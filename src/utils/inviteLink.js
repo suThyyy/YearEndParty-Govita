@@ -27,6 +27,28 @@ function decodeBase64Url(token) {
   return new TextDecoder().decode(bytes);
 }
 
+function getBasePath() {
+  const base = (import.meta.env.BASE_URL || '/').trim();
+  if (!base || base === '/') return '/';
+  return base.endsWith('/') ? base : `${base}/`;
+}
+
+function withBase(path = '/') {
+  const base = getBasePath();
+  const clean = String(path || '/').replace(/^\/+/, '');
+  return clean ? `${base}${clean}` : base;
+}
+
+function stripBasePath(pathname) {
+  const raw = pathname || '/';
+  const base = getBasePath();
+  if (base !== '/' && raw.startsWith(base.slice(0, -1))) {
+    const rest = raw.slice(base.length - 1);
+    return rest || '/';
+  }
+  return raw;
+}
+
 /**
  * Tạo đường dẫn thiệp:
  * - Compact token: /i/<base64url> (chứa tên, chức vụ, loại thiệp)
@@ -38,11 +60,11 @@ export function buildCompactInviteUrl({ origin, name = '', title = '', type = 'v
   const slug = customSlug.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
 
   if (slug) {
-    return `${cleanOrigin}/g/${slug}`;
+    return `${cleanOrigin}${withBase(`/g/${slug}`)}`;
   }
 
   if (type === 'internal' && !name.trim()) {
-    return `${cleanOrigin}/`;
+    return `${cleanOrigin}${withBase('/')}`;
   }
 
   const payload = {};
@@ -51,18 +73,18 @@ export function buildCompactInviteUrl({ origin, name = '', title = '', type = 'v
   if (type === 'internal') payload.m = 'in';
 
   if (Object.keys(payload).length === 0) {
-    return `${cleanOrigin}/`;
+    return `${cleanOrigin}${withBase('/')}`;
   }
 
   const token = encodeBase64Url(JSON.stringify(payload));
-  return `${cleanOrigin}/i/${token}`;
+  return `${cleanOrigin}${withBase(`/i/${token}`)}`;
 }
 
 /**
  * Phân tích URL hiện tại (hỗ trợ /i/<token>, /g/<slug>, ?i=<token>, và ?name=...)
  */
 export function parseInviteFromLocation(locationObj = window.location) {
-  const pathname = locationObj.pathname.replace(/\/+$/, '');
+  const pathname = stripBasePath(locationObj.pathname).replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(locationObj.search);
 
   let name = '';
