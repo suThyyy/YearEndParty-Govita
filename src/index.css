@@ -108,6 +108,10 @@
 }
 
 /* ===== PHONG BÌ ===== */
+.experience:not(.is-open) {
+  cursor: pointer;
+}
+
 .letter-btn {
   position: absolute;
   left: 0;

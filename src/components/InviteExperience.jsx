@@ -120,6 +120,12 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
   const skip = () => {
     if (!done && m.click !== null) m.click = Math.min(m.click, performance.now() - T.end * 1000);
   };
+  /** Chạm vào đâu trên sân khấu cũng mở thiệp. Dê chưa tới nơi thì đợi nó đứng lại rồi mở */
+  const openAnywhere = () => {
+    if (isOpen || !box) return;
+    if (is3d && !m.ready) m.queued = true;
+    else onOpen();
+  };
   const once = (key, run) => {
     if (m.fired[key]) return;
     m.fired[key] = true;
@@ -407,6 +413,11 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
     const age = still ? 99 : (performance.now() - m.start) / 1000;
     const ready = age > m.director.T * 0.8;
     el.letter.style.pointerEvents = ready ? 'auto' : 'none';
+    m.ready = ready;
+    if (ready && m.queued) {
+      m.queued = false;
+      onOpen();
+    }
     el.letter.style.opacity = clamp((m.director.at(age).form - 0.75) * 4) * (m.back ? clamp((performance.now() - m.back) / 500) : 1);
   };
 
@@ -455,7 +466,6 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
       type="button"
       className="letter-btn"
       style={{ ...envStyle, transformOrigin: `${GRIP.x * 100}% ${GRIP.y * 100}%` }}
-      onClick={onOpen}
       onPointerEnter={() => (m.hover = 1)}
       onPointerLeave={() => (m.hover = 0)}
       aria-label="Lá thư mời, chạm để mở thiệp"
@@ -473,7 +483,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
   );
 
   return (
-    <div ref={ref('root')} className={`experience ${isOpen ? 'is-open' : ''}`}>
+    <div ref={ref('root')} className={`experience ${isOpen ? 'is-open' : ''}`} onClick={openAnywhere}>
       <div ref={ref('halo')} className="halo" aria-hidden="true" />
       <canvas ref={ref('back')} className="silk" aria-hidden="true" />
       {is3d ? (

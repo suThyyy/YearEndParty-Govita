@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Music, Volume2, VolumeX } from 'lucide-react';
 
 /**
- * Nhạc nền không lời (Web Audio API, không cần file ngoài).
+ * Nhạc nền không lời: bản Tết thu sẵn mở đầu, các bản còn lại sinh bằng Web Audio API.
+ * Tự mở khi vào trang; trình duyệt chặn thì mở ở lần chạm đầu tiên.
  * Nhiều bản giai điệu khác nhau, phù hợp không khí Year End Party / Tất Niên.
  */
 const N = {
@@ -16,6 +17,8 @@ const N = {
 const f = (note) => (typeof note === 'number' ? note : N[note]);
 
 const MUSIC_TRACKS = [
+  // Bản thu sẵn, soạn bằng tools/nhac_tet.py
+  { id: 'tet-ve', label: 'Tết Về', file: 'nhac-tet.mp3', volume: 0.5 },
   {
     id: 'spring',
     label: 'Xuân Rộn Ràng',
@@ -104,8 +107,12 @@ export default function AmbientMusicButton() {
   const masterGainRef = useRef(null);
   const reverbNodeRef = useRef(null);
   const stepRef = useRef(0);
+  const fileRef = useRef(null);
+  const boxRef = useRef(null);
 
   const stopAudio = () => {
+    fileRef.current?.pause();
+    fileRef.current = null;
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
@@ -131,7 +138,60 @@ export default function AmbientMusicButton() {
     }
   };
 
-  useEffect(() => () => stopAudio(), []);
+  useEffect(() => {
+    const gestures = ['pointerup', 'touchend', 'click', 'keydown'];
+    const off = () => gestures.forEach((g) => window.removeEventListener(g, onGesture, true));
+    let busy = false;
+    const start = async () => {
+      if (busy || fileRef.current) return;
+      busy = true;
+      if (await playFile(0)) off();
+      busy = false;
+    };
+    const onGesture = (e) => {
+      // Bấm đúng nút nhạc thì để nút tự xử lý
+      if (boxRef.current?.contains(e.target)) off();
+      else start();
+    };
+    gestures.forEach((g) => window.addEventListener(g, onGesture, true));
+    start();
+    // Chuyển tab hoặc tắt màn hình thì ngừng, quay lại thì phát tiếp
+    const onHide = () => {
+      if (document.hidden) fileRef.current?.pause();
+      else fileRef.current?.play().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      off();
+      document.removeEventListener('visibilitychange', onHide);
+      stopAudio();
+    };
+  }, []);
+
+  /** Phát bản thu sẵn; trả về false nếu trình duyệt chưa cho phát tiếng */
+  const playFile = async (idx) => {
+    stopAudio();
+    const audio = new Audio(import.meta.env.BASE_URL + MUSIC_TRACKS[idx].file);
+    audio.loop = true;
+    audio.volume = MUSIC_TRACKS[idx].volume;
+    fileRef.current = audio;
+    try {
+      await audio.play();
+      if (fileRef.current !== audio) {
+        audio.pause();
+        return true;
+      }
+      setIsPlaying(true);
+      setTrackIndex(idx);
+      return true;
+    } catch {
+      if (fileRef.current === audio) {
+        fileRef.current = null;
+        setIsPlaying(false);
+      }
+      return false;
+    }
+  };
 
   const playPad = (ctx, buses, notes, startTime, durSec, oscType, levelBase) => {
     notes.forEach((note, idx) => {
@@ -279,6 +339,10 @@ export default function AmbientMusicButton() {
   };
 
   const startTrack = (idx) => {
+    if (MUSIC_TRACKS[idx].file) {
+      playFile(idx);
+      return;
+    }
     stopAudio();
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -339,7 +403,7 @@ export default function AmbientMusicButton() {
   const currentTrack = MUSIC_TRACKS[trackIndex];
 
   return (
-    <div className="inline-flex items-center gap-1.5">
+    <div ref={boxRef} className="inline-flex items-center gap-1.5">
       {isPlaying && (
         <button
           type="button"

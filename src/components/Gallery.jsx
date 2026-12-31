@@ -71,7 +71,7 @@ export default function Gallery({ recipient }) {
   return (
     <main className={'gallery' + (phone ? ' is-phone' : '')}>
       <div className="gallery-view">
-        <div className="absolute right-4 top-4 z-30"><AmbientMusicButton /></div>
+        <div className="absolute right-4 top-4 z-[55]"><AmbientMusicButton /></div>
         <InviteExperience key={[intro.id, model, round, phone].join('-')} intro={intro.id} model={model}
           isOpen={isOpen} onOpen={() => setIsOpen(true)} onClose={() => setIsOpen(false)} recipient={recipient}/>
       </div>

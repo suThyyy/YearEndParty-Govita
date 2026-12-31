@@ -70,7 +70,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-screen min-h-dvh w-full flex-col overflow-x-hidden">
-        <div className="absolute right-4 top-4 z-30 sm:right-6 sm:top-5">
+        <div className="absolute right-4 top-4 z-[55] sm:right-6 sm:top-5">
           <AmbientMusicButton />
         </div>
 
