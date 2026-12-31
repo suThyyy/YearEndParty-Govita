@@ -1,4 +1,4 @@
-"""Bản nhạc nền Tết không lời, giai điệu tự soạn, tổng hợp hoàn toàn bằng mã (không dùng mẫu âm thanh có sẵn).
+"""Bản nhạc nền Tết remix không lời, giai điệu tự soạn, tổng hợp hoàn toàn bằng mã (không dùng mẫu âm thanh có sẵn).
 Chạy ở thư mục gốc: python3 tools/nhac_tet.py  -> public/nhac-tet.mp3 (cần numpy, scipy, ffmpeg)
 """
 import subprocess
@@ -8,14 +8,15 @@ from scipy.signal import butter, fftconvolve, sosfilt
 from scipy.io import wavfile
 
 SR = 44100
-BPM = 112
+BPM = 130
 B = 60 / BPM
 rng = np.random.default_rng(27)
-BARS = 30
+BARS = 40
 N = int((BARS * 4 * B) * SR)
 TAIL = SR * 3
 dry = np.zeros((N + TAIL, 2))
 wet = np.zeros((N + TAIL, 2))
+nen = np.zeros((N + TAIL, 2))  # trống điện tử: không bị nhún theo kick
 
 def hz(m): return 440 * 2 ** ((m - 69) / 12)
 SCALE = [0, 2, 4, 7, 9]                       # ngũ cung Fa: Fa Sol La Đô Rê
@@ -25,14 +26,14 @@ def low(x, f): return sosfilt(butter(2, f, 'low', fs=SR, output='sos'), x)
 def high(x, f): return sosfilt(butter(2, f, 'high', fs=SR, output='sos'), x)
 
 # cân âm lượng theo nhóm: giai điệu nổi nhất, trống lùi xuống
-MUC = {'lead': 1.0, 'comp': 1.0, 'nhip': .95, 'vuot': 1.7, '<module>': .8}
+MUC = {'lead': 1.0, 'comp': 1.15, 'nhip': .62, 'vuot': 1.6, 'san': 1.0, '<module>': .8}
 def put(x, beat, gain=1., pan=0., send=.2, late=0.):
     gain *= MUC.get(sys._getframe(1).f_code.co_name, 1.)
     i = int((beat * B + late) * SR)
     if i < 0: i = 0
     x = x[:len(dry) - i]
     st = np.stack([x * np.cos((pan + 1) * np.pi / 4), x * np.sin((pan + 1) * np.pi / 4)], 1) * gain
-    dry[i:i + len(x)] += st
+    (nen if sys._getframe(1).f_code.co_name == 'san' else dry)[i:i + len(x)] += st
     wet[i:i + len(x)] += st * send
 
 def tranh(m, dur=1.6, vel=1., bend=0., vib=.0):
@@ -109,6 +110,34 @@ MA = [[(3, .5), (5, .5), (6, .5), (7, 1), (6, .5), (5, .5), (6, .5)], [(4, 1.5),
 MB = [[(9, 2), (8, .5), (7, .5), (9, 1)], [(8, 3), (7, .5), (6, .5)], [(7, 1.5), (6, .5), (5, 1), (7, 1)], [(4, 1), (5, .5), (6, .5), (7, 2)],
       [(6, 1), (7, .5), (6, .5), (5, 1), (4, 1)], [(6, 2), (3, .5), (5, .5), (6, 1)], [(7, 3), (None, 1)], [(6, .5), (7, .5), (8, .5), (6, .5), (3, 2)]]
 
+def kick(vel=1.):
+    t = np.arange(int(SR * .30)) / SR
+    ph = 2 * np.pi * np.cumsum(49 + 150 * np.exp(-t / .018) + 45 * np.exp(-t / .06)) / SR
+    return (np.tanh(1.7 * np.sin(ph)) * np.exp(-t / .13) + high(rng.normal(size=len(t)), 3000) * np.exp(-t / .004) * .25) * np.minimum(1, (.30 - t) / .03) * vel
+
+def vo(vel=1.):  # vỗ tay
+    t = np.arange(int(SR * .24)) / SR
+    e = sum(np.exp(-np.clip(t - d, 0, None) / .008) * (t >= d) for d in (0, .011, .022)) * .5 + np.exp(-np.clip(t - .03, 0, None) / .07) * (t >= .03)
+    return band(rng.normal(size=len(t)), 900, 5200) * e * vel
+
+def hat(vel=1., mo_=False):
+    t = np.arange(int(SR * (.20 if mo_ else .05))) / SR
+    return high(rng.normal(size=len(t)), 7800) * np.exp(-t / (.055 if mo_ else .012)) * vel
+
+def nay(m, dur, vel=1.):  # bass nảy
+    t = np.arange(int(SR * dur)) / SR; f = hz(m); ph = 2 * np.pi * f * t
+    x = sum(np.sin(ph * n) / n * np.exp(-t * n * 2.2) for n in range(1, 10))
+    return np.tanh(1.5 * x) * np.minimum(1, t / .004) * np.clip((dur - t) / .025, 0, 1) * vel
+
+def dan(m, dur, vel=1.):  # tiếng synth dày, sáng lúc bật
+    t = np.arange(int(SR * (dur + .12))) / SR; f = hz(m); x = np.zeros_like(t)
+    for c in (-11, -4, 4, 11):
+        fc = f * 2 ** (c / 1200)
+        for n in range(1, 15):
+            if fc * n > 11000: break
+            x += np.sin(2 * np.pi * fc * n * t + c * n) / n * np.exp(-t * n * 1.1)
+    return x * np.minimum(1, t / .006) * np.clip((dur + .12 - t) / .12, 0, 1) * (.55 + .45 * np.exp(-t / .12)) * vel * .25
+
 def lead(bars, at, who, vel=1., octave=0):
     for i, bar in enumerate(bars):
         b = at + i * 4
@@ -116,10 +145,10 @@ def lead(bars, at, who, vel=1., octave=0):
             if d is not None:
                 m = deg(d) + octave
                 if who == 'tranh':
-                    put(tranh(m, 1.5 + n * .4, vel, bend=-55 if n >= 1 else 0, vib=22 if n >= 1 else 0), b, .62, -.12, .28)
-                    if n >= 1.5: put(tranh(m + 12, .8, vel * .4), b + .75, .5, .2, .4); put(tranh(m, .8, vel * .45), b + 1, .5, 0, .4)
-                else:
-                    put(sao(m, n * B * .96, vel, slide=1.6 if n >= 1 else .5), b, .30, .16, .42)
+                    put(tranh(m, 1.2 + n * .3, vel, bend=-55 if n >= 1 else 0, vib=22 if n >= 1 else 0), b, .62, -.12, .22)
+                    if n >= 1.5: put(tranh(m + 12, .7, vel * .45), b + .75, .5, .2, .35)
+                elif who == 'dan': put(dan(m, n * B * .82, vel), b, .40, .05, .26)
+                else: put(sao(m, n * B * .96, vel, slide=1.6 if n >= 1 else .5), b, .30, .16, .36)
             b += n
 
 def vuot(at, up=False, lo=3, hi=15, vel=.5):  # vuốt dây đàn tranh
@@ -128,12 +157,35 @@ def vuot(at, up=False, lo=3, hi=15, vel=.5):  # vuốt dây đàn tranh
 
 def comp(chords, at, full=True):
     for i, (root, ch) in enumerate(chords):
-        b = at + i * 4
-        for k, n in ((0, 1.4), (1.5, .5), (2, 1), (3.5, .5)): put(bau(root + (12 if root < 36 else 0) + (7 if k == 3.5 else 0), n * B + .12), b + k, .42 if k != 3.5 else .3, 0, .05)
-        put(day(ch, 4 * B, 1.), b, .13, .0, .4)
-        pat = [0, 1, 2, 1, 2, 1, 0, 1] if i % 2 else [0, 2, 1, 2, 0, 2, 1, 2]
+        b = at + i * 4; r = root + (12 if root < 36 else 0)
         if full:
-            for k, j in enumerate(pat): put(tranh(ch[j] + (12 if k % 4 == 2 else 0), .7, .5 + .15 * (k % 2 == 0)), b + k * .5, .26, .45, .25, rng.uniform(0, .006))
+            for k in range(4):  # bass đánh lệch phách, nốt cuối nhảy quãng tám
+                put(nay(r, .42 * B), b + k + .5, .30, 0, .02); put(nay(r + (12 if k == 3 else 0), .22 * B), b + k + .75, .20, 0, .02)
+            for k in (.5, 1.5, 2.5, 3, 3.5):
+                for m in ch: put(dan(m, .28 * B, .5), b + k, .13, -.25, .25)
+            for k, j in enumerate([0, 1, 2, 1] * 4): put(tranh(ch[j] + 12, .4, .45), b + k * .25, .15, .5, .25, rng.uniform(0, .004))
+        else:
+            put(bau(r, 3.6 * B), b, .40, 0, .05)
+            for k, j in enumerate([0, 1, 2, 1, 2, 1, 0, 1]): put(tranh(ch[j], .9, .55), b + k * .5, .28, .45, .3)
+        put(day(ch, 4 * B, 1.), b, .11, .0, .4)
+
+def san(at, bars, clap=True):  # nền sàn nhảy
+    for i in range(bars):
+        b = at + i * 4; cut = i == bars - 1
+        for k in range(4):
+            if not (cut and k == 3): put(kick(), b + k, .62, 0, 0); KICKS.append(b + k)
+            put(hat(.9, True), b + k + .5, .17, .15, .05)
+            for h in (.25, .75): put(hat(.6), b + k + h, .11, -.25, .05)
+            if clap and k % 2: put(vo(), b + k, .34, .05, .22)
+KICKS = []
+
+def don(at, beats=4):  # dồn trống lên cao trào
+    n = beats * 4
+    for i in range(n):
+        v = .35 + .65 * i / n
+        if i >= n // 2 or i % 2 == 0: put(trong(v, False), at + i * .25, .40, -.1 + .2 * (i % 2), .15)
+    t = np.arange(int(SR * beats * B)) / SR; k = t / t[-1]
+    put(high(rng.normal(size=len(t)), 2500) * k ** 2.4, at, .10, 0, .3)
 
 def nhip(at, bars, lv=2):
     for i in range(bars):
@@ -149,20 +201,27 @@ def nhip(at, bars, lv=2):
             for k, v in ((3, .5), (3.25, .6), (3.5, .75), (3.75, .9)): put(trong(v, False), b + k, .34, .1, .15)
         if i % 4 == 0: put(chap(1, .42), b, .24, .2, .4)
 
-# ---- bố cục 30 ô nhịp, khoảng 64 giây, nối vòng được ----
-b = 0
-for k, v in ((0, .9), (1, .7), (1.5, .7), (2, .9), (3, .6), (3.25, .6), (3.5, .75), (3.75, .9)): put(trong(v, k in (0, 1.5, 2)), b + k, .5, 0, .2)
-vuot(b + 2, up=True); put(day(C[1], 4 * B), b, .06, 0, .4)
-nhip(4, 1, 2); comp([F], 4); vuot(6.6, vel=.35)
-b = 8;  comp(A, b); nhip(b, 8, 1); lead(MA, b, 'tranh')
-vuot(b + 30.4, up=True, vel=.35)
-b = 40; comp(Bp, b); nhip(b, 8, 2); lead(MB, b, 'sao')
-vuot(b + 14.8, vel=.28); vuot(b + 31, up=True, lo=5, vel=.35)
-b = 72; comp(A, b); nhip(b, 8, 2); lead(MA, b, 'sao', .85); lead(MA, b, 'tranh', .8)
-b = 104; comp([Bb, C], b); nhip(b, 2, 2); lead([[(9, 1), (7, .5), (9, .5), (8, 1), (7, 1)], [(6, 1), (7, .5), (6, .5), (3, 1), (6, 1)]], b, 'tranh'); lead([[(9, 4)], [(8, 4)]], b, 'sao', .7)
-b = 112; comp([F], b); lead([[(5, 1), (7, .5), (8, .5), (10, 2)]], b, 'tranh'); put(trong(1), b, .55, 0, .3); put(chap(1, .6), b, .16, 0, .5)
-for k in (1, 2, 2.5): put(trong(.6, False), b + k, .32, .1, .2)
-b = 116; put(day(F[1], 3 * B), b, .06, 0, .4); vuot(b + .5, vel=.3); put(trong(.8), b, .45, 0, .3)
+# ---- bố cục 40 ô nhịp, khoảng 74 giây, nối vòng được ----
+# mở: trống hội và đàn tranh
+nhip(0, 4, 1); comp(A[:4], 0, False); lead(MA[:4], 0, 'tranh'); vuot(0, vel=.3); don(12)
+# vào nhịp: giai điệu chính
+b = 16; put(chap(1, .7), b, .22, 0, .5); san(b, 8); nhip(b, 8, 1); comp(A, b); lead(MA, b, 'dan'); lead(MA, b, 'tranh', .75); vuot(b + 30.4, up=True, vel=.35)
+# sáo
+b = 48; put(chap(1, .7), b, .22, 0, .5); san(b, 8); nhip(b, 8, 2); comp(Bp, b); lead(MB, b, 'sao', 1.25); vuot(b + 14.8, vel=.28)
+# lắng xuống rồi dồn lên
+b = 80; nhip(b, 3, 1); comp([Bb, C, Am, C], b, False)
+lead([[(9, 1), (7, .5), (9, .5), (8, 1), (7, 1)], [(6, 1), (7, .5), (6, .5), (3, 1), (6, 1)], [(7, 1.5), (6, .5), (5, 1), (7, 1)], [(6, 1), (7, 1), (8, 2)]], b, 'tranh'); don(b + 8, 8); vuot(b + 15, up=True, vel=.4)
+# cao trào: cả dàn
+b = 96; put(chap(1, .8), b, .26, 0, .5); san(b, 8); nhip(b, 8, 2); comp(A, b); lead(MA, b, 'dan', 1.05); lead(MA, b, 'tranh', .7, 12); lead(MA, b, 'sao', .7); vuot(b + 30.4, up=True, vel=.35)
+b = 128; put(chap(1, .7), b, .22, 0, .5); san(b, 8); nhip(b, 8, 2); comp(Bp, b); lead(MB, b, 'dan', .95); lead(MB, b, 'sao', .9); don(b + 28)
+
+# nền nhún theo kick
+duck = np.ones(len(dry)); shape_t = np.arange(int(SR * .9 * B)) / SR
+shape = 1 - .55 * np.exp(-shape_t / .10)
+for k in KICKS:
+    i = int(k * B * SR); seg = duck[i:i + len(shape)]; duck[i:i + len(shape)] = np.minimum(seg, shape[:len(seg)])
+duck = np.convolve(duck, np.ones(130) / 130, 'same')
+dry = dry * duck[:, None] + nen
 
 # vang phòng + ghép đuôi về đầu để nối vòng
 t = np.arange(int(SR * 1.9)) / SR
@@ -171,7 +230,7 @@ rev = np.stack([fftconvolve(wet[:, c], ir[:, c])[:len(wet)] for c in (0, 1)], 1)
 mix = dry + rev * .9
 mix = np.stack([high(mix[:, c], 38) for c in (0, 1)], 1)
 out = mix[:N].copy(); out[:TAIL] += mix[N:N + TAIL]
-out /= np.percentile(np.abs(out), 99.95); out = np.tanh(out * .80) / np.tanh(.95) * .84
+out /= np.percentile(np.abs(out), 99.95); out = np.tanh(out * .80) / np.tanh(.95) * .64
 wavfile.write('/tmp/nhac-tet.wav', SR, (out * 32767).astype(np.int16))
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/nhac-tet.wav', '-b:a', '128k', '-metadata', 'title=Tết Về (nhạc nền thiệp Govita)', 'public/nhac-tet.mp3'], check=True)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/nhac-tet.wav', '-b:a', '128k', '-metadata', 'title=Tết Về Remix (nhạc nền thiệp Govita)', 'public/nhac-tet.mp3'], check=True)
 print('dài', round(N / SR, 1), 'giây')
