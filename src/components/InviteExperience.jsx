@@ -28,11 +28,19 @@ const bump = (t, at, dur) => (t > at && t < at + dur ? Math.sin(((t - at) / dur)
 /** Tới đích, quá đà một chút rồi lùi lại */
 const settle = (k) => 1 + 2.1 * (k - 1) ** 3 + 1.1 * (k - 1) ** 2;
 
-function layout(W, H) {
+/** introEnd: mép dưới cụm tiêu đề, để sừng không đè lên chữ khi màn hình dọc thấp */
+function layout(W, H, introEnd) {
   const wide = W >= H * 1.3;
-  const s = Math.min((W * (wide ? 0.97 : 0.935)) / 890, (H * (wide ? 0.8 : 0.6)) / 930, 1.05);
+  let s = Math.min((W * (wide ? 0.97 : 0.9)) / 890, (H * (wide ? 0.8 : 0.6)) / 930, 1.05);
+  // Màn hình dọc thấp: thu nhỏ linh dương để lá thư không tụt quá 70% chiều cao
+  if (!wide) s = Math.min(s, Math.max(0.24, (H * 0.7 - introEnd - 14) / 740));
+  const lowest = H - 1000 * s - (wide ? 0 : Math.max(26, H * 0.035));
+  // Màn hình dọc: tâm lá thư (840 trên ảnh gốc) nằm quanh 62% chiều cao, vừa tầm ngón tay.
+  // Màn hình ngang: cả linh dương lẫn lá thư nằm giữa.
+  const wanted = wide ? H * 0.5 - 520 * s : Math.max(H * 0.62 - 840 * s, introEnd + 14 - 100 * s);
+  const top = Math.min(wanted, lowest);
   const envW = Math.min(W * 0.84, Math.max(300, H * 0.58), 560);
-  return { W, H, s, top: H - 1000 * s - (wide ? 0 : Math.max(26, H * 0.035)), envW, envH: envW * 0.625 };
+  return { W, H, s, top, lowest, envW, envH: envW * 0.625 };
 }
 
 export default function InviteExperience({ isOpen, onOpen, onClose, recipient }) {
@@ -46,8 +54,10 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
   const m = useRef({ start: null, click: null, angle: 0, vel: 0, lookX: 0, lookY: 0, toX: 0, toY: 0, hover: 0, silkT: 0, hit: { x: 0, at: -9, amp: 0 }, mouth: null, fired: {} }).current;
 
   useEffect(() => {
-    const ro = new ResizeObserver(() => setBox(layout(el.root.clientWidth, el.root.clientHeight)));
+    const measure = () => el.root && setBox(layout(el.root.clientWidth, el.root.clientHeight, el.intro.offsetTop + el.intro.offsetHeight));
+    const ro = new ResizeObserver(measure);
     ro.observe(el.root);
+    ro.observe(el.intro);
     const onMove = (e) => {
       m.toX = (e.clientX / window.innerWidth) * 2 - 1;
       m.toY = 1 - (e.clientY / window.innerHeight) * 2;
@@ -172,7 +182,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
 
   const getActing = (time) => {
     if (!box) return {};
-    const { W, H, s, top } = box;
+    const { W, H, s, top, lowest } = box;
     const now = performance.now();
     m.start ??= now;
     const dt = Math.min(0.06, (now - (m.now ?? now)) / 1000);
@@ -215,11 +225,11 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
       });
     }
 
-    // 396: tâm ngang của linh dương kèm lá thư. Xoay và co giãn quanh ngực để chân dính vào lụa
+    // 388: tâm ngang của linh dương kèm lá thư. Xoay và co giãn quanh ngực để chân dính vào lụa
     const ox = (PAD_X + 470) * s;
     const oy = 880 * s;
     el.stage.style.transformOrigin = `${ox}px ${oy}px`;
-    el.stage.style.transform = `translate(${x - (PAD_X + 396) * s}px, ${y}px) rotate(${tilt}deg) scale(${sx}, ${sy})`;
+    el.stage.style.transform = `translate(${x - (PAD_X + 388) * s}px, ${y}px) rotate(${tilt}deg) scale(${sx}, ${sy})`;
     el.stage.style.visibility = hidden ? 'hidden' : 'visible';
     el.stage.style.opacity = appear;
 
@@ -228,10 +238,12 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     const speed = leapK * 0.8;
     m.silkT += dt * (1 + speed * 5.5);
     const hitAge = (now - m.hit.at) / 1000;
+    // Mở thiệp thì lụa hạ xuống đáy, để chữ và nút dưới thiệp nằm trên nền sáng
+    const silkTop = mix(top, lowest, easeInOut(part(t, [1.3, 2.7])));
     const silkCx = W / 2 + 60 * s;
     const silk = { w: W, h: H, time: m.silkT, cx: silkCx, unit: 1000 * s, surge: speed, hit: { x: (m.hit.x - silkCx) / (1000 * s), age: hitAge, amp: hitAge < 4 ? m.hit.amp : 0 } };
-    m.silks[0]?.draw({ ...silk, base: top + 800 * s });
-    m.silks[1]?.draw({ ...silk, base: top + 868 * s });
+    m.silks[0]?.draw({ ...silk, base: silkTop + 800 * s });
+    m.silks[1]?.draw({ ...silk, base: silkTop + 868 * s });
     const glow = easeOut(clamp(age / 1.6));
     el.halo.style.transform = `translate(${W / 2 + m.lookX * -10}px, ${top + 430 * s - offer * 8}px) scale(${s * (0.6 + 0.4 * glow)})`;
     el.halo.style.opacity = glow;
@@ -310,7 +322,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
       </div>
       <canvas ref={ref('front')} className="silk" aria-hidden="true" />
 
-      <div className="intro">
+      <div ref={ref('intro')} className="intro">
         <GovitaLogo className="h-11 sm:h-14" />
         <h1>
           {eventConfig.lockupTitle.join(' ').split(' ').map((word, i) => (
