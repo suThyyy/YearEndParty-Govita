@@ -13,8 +13,7 @@ const PAD_X = 120;
 const STAGE_W = RAM_W + PAD_X;
 const LETTER_W = 372; // px ảnh gốc
 const GRIP = { x: 0.47, y: 0.05 };
-const RUN_SEC = 2.7;
-const BOUNDS = 4; // số bước phi khi chạy vào
+const FADE_SEC = 0.7; // linh dương hiện dần tại chỗ khi vào trang
 
 /* Mốc thời gian (giây) tính từ lúc bấm lá thư */
 const T = { release: 0.4, land: 1.15, pop: 1.3, flap: [1.38, 1.86], rise: [1.8, 2.5], drop: [2.42, 3.05], leap: [0.98, 1.95], end: 3.15 };
@@ -44,7 +43,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
   };
   const [box, setBox] = useState(null);
   const [done, setDone] = useState(false);
-  const m = useRef({ start: null, click: null, angle: 0, vel: 0, lookX: 0, lookY: 0, toX: 0, toY: 0, hover: 0, silkT: 0, step: 0, hit: { x: 0, at: -9, amp: 0 }, mouth: null, fired: {} }).current;
+  const m = useRef({ start: null, click: null, angle: 0, vel: 0, lookX: 0, lookY: 0, toX: 0, toY: 0, hover: 0, silkT: 0, hit: { x: 0, at: -9, amp: 0 }, mouth: null, fired: {} }).current;
 
   useEffect(() => {
     const ro = new ResizeObserver(() => setBox(layout(el.root.clientWidth, el.root.clientHeight)));
@@ -69,10 +68,12 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     if (isOpen) {
       m.click = performance.now() - (still ? T.end * 1000 : 0);
     } else if (m.click !== null) {
-      // Đóng thiệp: linh dương chạy vào lại từ đầu
+      // Đóng thiệp: linh dương hiện lại ở giữa
       m.click = null;
       m.start = performance.now();
-      m.step = 0;
+      m.angle = 0;
+      m.vel = 0;
+      m.grip = null;
       m.fx.clear();
     }
   }, [isOpen, m, still]);
@@ -179,33 +180,15 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     const age = still ? 99 : (now - m.start) / 1000;
     const t = m.click === null ? -1 : (now - m.click) / 1000;
 
-    /* --- Chạy vào: phi từng bước, quá đà rồi phanh lại --- */
-    const run = clamp(age / RUN_SEC);
-    const left = 1 - run;
-    const enter = run < 1 ? easeOut(run, 1.9) + 0.055 * Math.sin(clamp((run - 0.62) / 0.38) * Math.PI) : 1;
-    const stride = Math.min(BOUNDS, easeOut(run, 1.25) * BOUNDS);
-    const inAir = stride % 1;
-    const force = run < 1 ? (1 - (stride / BOUNDS) * 0.62) : 0;
-    const air = Math.sin(inAir * Math.PI) * force;
-    const rising = Math.cos(inAir * Math.PI) * force;
-    const brake = bump(age, RUN_SEC - 0.5, 0.85);
-
-    let x = W / 2 + (1 - enter) * (W * 0.5 + 640 * s);
-    let y = top - air * H * 0.125;
-    let tilt = rising * 11 - brake * 5;
-    let sx = 1 + rising * 0.02 - (run < 1 ? bump(inAir, 0, 0.16) * 0.03 : 0);
-    let sy = 1 + Math.abs(rising) * 0.045 - (run < 1 ? bump(inAir, 0, 0.18) * 0.07 : 0);
-
-    if (Math.floor(stride) > m.step && run < 1) {
-      m.step = Math.floor(stride);
-      const p = 1 - m.step * 0.16;
-      m.hit = { x, at: now, amp: p };
-      m.fx.splash(x + 60 * s, top + 905 * s, s * 1.25, p);
-    }
-    if (run < 0.85) m.fx.trail(x + 330 * s, y + 420 * s, s * 1.5, 1);
+    const appear = easeOut(clamp(age / FADE_SEC));
+    let x = W / 2;
+    let y = top;
+    let tilt = 0;
+    let sx = 1;
+    let sy = 1;
 
     /* --- Nghỉ: lâu lâu rướn tới, chìa thư ra mời --- */
-    const idle = Math.max(0, age - RUN_SEC - 0.8);
+    const idle = Math.max(0, age - 0.6);
     const offer = t < 0 && !still ? bump(idle % 5.2, 1.1, 1.7) ** 1.5 : 0;
     sx *= 1 + offer * 0.045;
     sy *= 1 + offer * 0.045;
@@ -238,10 +221,11 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     el.stage.style.transformOrigin = `${ox}px ${oy}px`;
     el.stage.style.transform = `translate(${x - (PAD_X + 396) * s}px, ${y}px) rotate(${tilt}deg) scale(${sx}, ${sy})`;
     el.stage.style.visibility = hidden ? 'hidden' : 'visible';
+    el.stage.style.opacity = appear;
 
     /* --- Lụa, vầng sáng, hạt --- */
     const leapK = t >= 0 ? bump(t, T.leap[0], 1.4) : 0;
-    const speed = Math.max(left ** 0.8, leapK * 0.8);
+    const speed = leapK * 0.8;
     m.silkT += dt * (1 + speed * 5.5);
     const hitAge = (now - m.hit.at) / 1000;
     const silkCx = W / 2 + 60 * s;
@@ -249,7 +233,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     m.silks[0]?.draw({ ...silk, base: top + 800 * s });
     m.silks[1]?.draw({ ...silk, base: top + 868 * s });
     const glow = easeOut(clamp(age / 1.6));
-    el.halo.style.transform = `translate(${W / 2 + m.lookX * -10}px, ${top + 430 * s - offer * 8}px) scale(${s * (0.6 + 0.4 * glow) * (1 + bump(age, RUN_SEC - 0.35, 0.8) * 0.07)})`;
+    el.halo.style.transform = `translate(${W / 2 + m.lookX * -10}px, ${top + 430 * s - offer * 8}px) scale(${s * (0.6 + 0.4 * glow)})`;
     el.halo.style.opacity = glow;
     m.fx.draw(dt, W, H);
     if (t >= 0) playLetter(t);
@@ -260,12 +244,12 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient })
     return {
       hidden,
       energy: 1,
-      lift: 0.05 - rising * 0.17 + brake * 0.16 + offer * 0.07,
+      lift: 0.05 + offer * 0.07,
       look: m.lookY,
       yaw: m.lookX * 0.9 - offer * 0.5,
       toss,
       nibbleBoost: t < 0 ? m.hover : 0,
-      earBack: Math.max(left ** 0.6 * (run < 1 ? 1 : 0), t > T.leap[0] ? 1 : 0),
+      earBack: t > T.leap[0] ? 1 : 0,
       time,
     };
   };
