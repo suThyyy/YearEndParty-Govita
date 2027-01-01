@@ -103,17 +103,17 @@ const base = { night: 0, form: 1, trail: 0, flash: 0, alpha: 1 };
 /* ---------- 1. Thần hộ mệnh ---------- */
 function patronus(wide) {
   // Hai lượt: băng ngang trời từ trái sang phải, vòng lại rồi chạy về chỗ đứng
-  const T = wide ? 4.0 : 3.9;
+  const T = 2.2;
   const go = wide
-    ? runner([[-7.0, 2.2, -12.5], [-2.2, 1.95, -11], [1.9, 1.45, -9.2], [1.85, 0.6, -5.6], [0.95, 0.05, -2.2], [0, 0, 0]], T, { brake: 1.3 })
-    : runner([[-5.2, 3.6, -19], [-1.3, 2.9, -15.5], [1.5, 1.95, -11.5], [1.0, 0.7, -6], [0.42, 0.06, -2], [0, 0, 0]], T, { brake: 1.3, rest: LEFT_TALL });
+    ? runner([[-2.1, 1.15, -6.0], [-0.5, 0.95, -5.3], [0.75, 0.65, -4.2], [0.85, 0.25, -2.5], [0.45, 0.03, -1.0], [0, 0, 0]], T, { brake: 1.25 })
+    : runner([[-1.7, 1.45, -6.4], [-0.4, 1.15, -5.6], [0.6, 0.75, -4.4], [0.65, 0.28, -2.6], [0.33, 0.03, -1.0], [0, 0, 0]], T, { brake: 1.25, rest: LEFT_TALL });
   return {
     T,
     land: T - 0.05,
     at(age) {
       const s = go(age);
       const dawn = smooth(T - 0.05, T + 0.95, age);
-      return { ...base, ...s, night: 1 - dawn, dawn, form: smooth(0, 0.7, age) * 1.1, trail: 1 - smooth(T + 0.1, T + 1.3, age), flash: bump(age, T - 0.08, 0.5) * 0.35, crouch: bump(age, T - 0.2, 0.55) * 0.8 };
+      return { ...base, ...s, night: 1 - dawn, dawn, form: smooth(0, 0.5, age) * 1.1, trail: 1 - smooth(T + 0.1, T + 1.3, age), flash: bump(age, T - 0.08, 0.5) * 0.35, crouch: bump(age, T - 0.2, 0.55) * 0.8 };
     },
   };
 }
