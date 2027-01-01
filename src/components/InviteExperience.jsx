@@ -94,12 +94,18 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
     m.silks = [createSilk(el.back, false), createSilk(el.front, true)];
     m.fx = createFx(el.fx);
     m.sky = createSky(el.sky);
+    // Mở đầu bằng cảnh đêm: trời sao có ngay, không chờ tải xong con dê
+    if (is3d && intro === 'than-ho-menh' && !still && m.start === null) {
+      el.night.style.visibility = 'visible';
+      el.root.classList.add('is-night', 'is-coming');
+      m.sky?.draw(0, el.root.clientWidth, el.root.clientHeight);
+    } else if (!is3d) el.root.classList.remove('is-night', 'is-coming');
     return () => {
       ro.disconnect();
       window.removeEventListener('pointermove', onMove);
       m.silks.forEach((k) => k?.dispose());
     };
-  }, [m, el, is3d, intro]);
+  }, [m, el, is3d, intro, still]);
 
   useEffect(() => {
     setDone(false);
@@ -124,8 +130,8 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
   };
   /** Chạm vào đâu trên sân khấu cũng mở thiệp. Dê chưa tới nơi thì đợi nó đứng lại rồi mở */
   const openAnywhere = () => {
-    if (isOpen || !box) return;
-    if (is3d && !m.ready) m.queued = true;
+    if (isOpen) return;
+    if (!box || (is3d && !m.ready)) m.queued = true;
     else onOpen();
   };
   const once = (key, run) => {
