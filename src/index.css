@@ -93,8 +93,8 @@
   inset: 0;
   visibility: hidden;
   background:
-    radial-gradient(70% 45% at 50% 62%, rgba(47, 130, 220, 0.55), transparent),
-    linear-gradient(180deg, #04122d 0%, #0a2a5c 55%, #0f3f86 100%);
+    radial-gradient(75% 46% at 50% 66%, rgba(64, 148, 232, 0.5), transparent),
+    linear-gradient(180deg, #030d24 0%, #08224f 50%, #114589 100%);
   mask-image: radial-gradient(circle at var(--x) var(--y), transparent var(--r, 0), #000 calc(var(--r, 0px) + 220px));
   pointer-events: none;
 }
@@ -105,6 +105,13 @@
 }
 .is-night .intro h1 span {
   animation: none;
+}
+
+.night canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 /* ===== PHONG BÌ ===== */

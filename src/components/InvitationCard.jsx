@@ -102,8 +102,8 @@ export default function InvitationCard({ recipient, onClose }) {
 
   const name = (recipient?.name || '').trim();
   const title = (recipient?.title || '').trim();
-  const nameFontSize = name.length > 34 ? 'max(12px, 2.7cqw)' : name.length > 20 ? 'max(13px, 2.95cqw)' : 'max(14px, 3.8cqw)';
-  const titleFontSize = title.length > 45 ? 'max(11px, 2.2cqw)' : 'max(11.5px, 2.45cqw)';
+  const nameFontSize = name.length > 34 ? 'max(14px, 3.5cqw)' : name.length > 24 ? 'max(15.5px, 4cqw)' : 'max(18px, 5cqw)';
+  const titleFontSize = title.length > 45 ? 'max(11.5px, 2.4cqw)' : 'max(12.5px, 2.8cqw)';
 
   return (
     <div className="stage-card mx-auto w-full">
@@ -146,22 +146,16 @@ export default function InvitationCard({ recipient, onClose }) {
             <CircuitTrace flip className="w-[10cqw] shrink-0" />
           </p>
 
-          {/* Kính gửi khách mời */}
-          <div style={{ marginTop: '3.4cqw', width: '80cqw' }}>
-            <p style={{ fontSize: nameFontSize, lineHeight: 1.28, color: 'var(--color-gv-ink)', fontWeight: 500 }}>
-              {eventConfig.greetingPrefix}{' '}
-              <span style={{ fontWeight: 600 }}>{name}</span>,
+          {/* Trân trọng kính mời – tên – chức vụ */}
+          <div style={{ marginTop: '3.2cqw', width: '82cqw' }}>
+            <p style={{ fontSize: 'max(12px, 2.7cqw)', lineHeight: 1.35, color: 'var(--color-gv-ink)' }}>
+              {eventConfig.greetingPrefix}
+            </p>
+            <p style={{ marginTop: '0.7cqw', fontSize: nameFontSize, lineHeight: 1.25, fontWeight: 700, color: 'var(--color-gv-royal)' }}>
+              {name}
             </p>
             {title && (
-              <p
-                style={{
-                  marginTop: '0.5cqw',
-                  fontSize: titleFontSize,
-                  lineHeight: 1.3,
-                  color: 'var(--color-gv-slate)',
-                  fontWeight: 400,
-                }}
-              >
+              <p style={{ marginTop: '0.5cqw', fontSize: titleFontSize, lineHeight: 1.35, fontWeight: 500, color: 'var(--color-gv-slate)' }}>
                 {title}
               </p>
             )}
@@ -170,7 +164,7 @@ export default function InvitationCard({ recipient, onClose }) {
           {/* Lời mời */}
           <p
             style={{
-              marginTop: '3.4cqw',
+              marginTop: '2.4cqw',
               width: '76cqw',
               fontSize: 'max(11.5px, 2.5cqw)',
               lineHeight: 1.58,

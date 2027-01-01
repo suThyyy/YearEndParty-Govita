@@ -19,19 +19,20 @@ export const eventConfig = {
   // Nhạc nền tự mở khi vào trang: file trong public/, để trống nếu không muốn nhạc
   musicUrl: asset('nhac-tet.mp3'),
   musicVolume: 0.5, // 0 đến 1
-  // Trang chọn mẫu đang bật. Chốt xong: đặt chooseIntro = false và ghi mẫu được chọn vào intro.
+  // Đã chốt: Thần hộ mệnh + dê Ngọc lam. Muốn mở lại trang chọn mẫu thì đặt chooseIntro = true.
   // Các mẫu: 'than-ho-menh' | 'tren-troi' | 'phi-lai' | 'tu-anh-sang' | 'hien-tai'
-  chooseIntro: true,
+  chooseIntro: false,
   intro: 'than-ho-menh',
+  goatModel: 'jade', // 'jade' | 'suong' | 'bong' | 'original' | 'ibex'
 
   // 2. Nội dung thư mời Tất Niên
   letterTitle: 'Thư Mời',
   letterSubtitle: 'Year End Party 2026 · Tất Niên',
   letterYear: '2027',
-  greetingPrefix: 'Kính gửi',
+  greetingPrefix: 'Trân trọng kính mời',
   invitationText:
-    'Trân trọng kính mời Quý vị đến dự tiệc Tất Niên Govita — Year End Party 2026, cùng nhìn lại một năm đáng nhớ và đón chào Xuân Đinh Mùi 2027.',
-  wishIntro: 'Xuân Đinh Mùi 2027, kính chúc Quý vị và gia đình',
+    'đến dự tiệc Tất Niên Govita, cùng nhìn lại một năm đáng nhớ và đón chào Xuân Đinh Mùi 2027.',
+  wishIntro: 'Kính chúc Quý vị và gia đình',
   wishMotto: 'An Khang · Thịnh Vượng · Vạn Sự Như Ý',
 
   // 3. Thời gian tổ chức
@@ -55,8 +56,8 @@ export const eventConfig = {
 
   // 6. Lời chào mặc định khi mở thiệp không có tham số khách mời
   defaultRecipient: {
-    name: 'Quý Khách Quý & Đại Gia Đình Govita',
-    title: 'Cùng toàn thể Ban Lãnh Đạo, Đối Tác & Thành Viên Govita',
+    name: 'Quý Khách & Đại Gia Đình Govita',
+    title: '',
   },
 
   // 7. Mẫu khách mời VIP dùng để test nhanh

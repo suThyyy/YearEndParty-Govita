@@ -8,6 +8,7 @@ import { createFx } from '../ram/fx';
 import LivingRam from '../ram/LivingRam';
 import { RAM_H, RAM_W } from '../ram/ramRig';
 import { createSilk } from '../ram/silk';
+import { createSky } from '../ram/sky';
 import Envelope, { EnvelopeBack, EnvelopeFace, EnvelopeFlap, EnvelopeFront, EnvelopeSeal } from './Envelope';
 import GovitaLogo from './GovitaLogo';
 import InvitationCard from './InvitationCard';
@@ -92,6 +93,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
     window.addEventListener('pointermove', onMove);
     m.silks = [createSilk(el.back, false), createSilk(el.front, true)];
     m.fx = createFx(el.fx);
+    m.sky = createSky(el.sky);
     return () => {
       ro.disconnect();
       window.removeEventListener('pointermove', onMove);
@@ -375,6 +377,7 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
     if (el.night) {
       const R = (g.dawn || 0) ** 1.4 * (Math.hypot(W, H) * 1.15 + 240) - 240;
       el.night.style.visibility = night > 0.001 ? 'visible' : 'hidden';
+      if (night > 0.001) m.sky?.draw(still ? 1 : time, W, H);
       el.night.style.setProperty('--r', `${R}px`);
       el.night.style.setProperty('--x', `${px}px`);
       el.night.style.setProperty('--y', `${floor - cam.unit * 0.8}px`);
@@ -488,7 +491,9 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
       <canvas ref={ref('back')} className="silk" aria-hidden="true" />
       {is3d ? (
         <>
-          <div ref={ref('night')} className="night" aria-hidden="true" />
+          <div ref={ref('night')} className="night" aria-hidden="true">
+            <canvas ref={ref('sky')} />
+          </div>
           <div ref={ref('shadow')} className="goat-shadow" aria-hidden="true" />
           {box?.cam && (
             <>
