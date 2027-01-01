@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { eventConfig } from '../data/eventConfig';
 import { createDirector, reaction, smooth } from '../goat3d/directors';
@@ -81,6 +81,16 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
   const [done, setDone] = useState(false);
   const m = useRef({ start: null, click: null, angle: 0, vel: 0, lookX: 0, lookY: 0, toX: 0, toY: 0, hover: 0, silkT: 0, hit: { x: 0, at: -9, amp: 0 }, mouth: null, fired: {} }).current;
 
+  // Mở đầu bằng cảnh đêm: dựng trời sao trước khi trang hiện ra, không chờ tải xong con dê
+  useLayoutEffect(() => {
+    m.sky = createSky(el.sky);
+    if (is3d && intro === 'than-ho-menh' && !still && m.start === null) {
+      el.night.style.visibility = 'visible';
+      el.root.classList.add('is-night', 'is-coming');
+      m.sky?.draw(0, el.root.clientWidth, el.root.clientHeight);
+    } else if (!is3d) el.root.classList.remove('is-night', 'is-coming');
+  }, [m, el, is3d, intro, still]);
+
   useEffect(() => {
     const measure = () => el.root && setBox((is3d ? layout3d : layout)(el.root.clientWidth, el.root.clientHeight, el.intro.offsetTop + el.intro.offsetHeight, intro));
     const ro = new ResizeObserver(measure);
@@ -93,19 +103,12 @@ export default function InviteExperience({ isOpen, onOpen, onClose, recipient, i
     window.addEventListener('pointermove', onMove);
     m.silks = [createSilk(el.back, false), createSilk(el.front, true)];
     m.fx = createFx(el.fx);
-    m.sky = createSky(el.sky);
-    // Mở đầu bằng cảnh đêm: trời sao có ngay, không chờ tải xong con dê
-    if (is3d && intro === 'than-ho-menh' && !still && m.start === null) {
-      el.night.style.visibility = 'visible';
-      el.root.classList.add('is-night', 'is-coming');
-      m.sky?.draw(0, el.root.clientWidth, el.root.clientHeight);
-    } else if (!is3d) el.root.classList.remove('is-night', 'is-coming');
     return () => {
       ro.disconnect();
       window.removeEventListener('pointermove', onMove);
       m.silks.forEach((k) => k?.dispose());
     };
-  }, [m, el, is3d, intro, still]);
+  }, [m, el, is3d, intro]);
 
   useEffect(() => {
     setDone(false);
